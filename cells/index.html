@@ -49,7 +49,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <canvas id="cv" aria-label="Drawing surface: each line you draw becomes a musical pattern"></canvas>
 <header class="top"><a href="../">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
 <div class="intro" id="intro"><small>Compose with me</small><h1>Draw<br>a line</h1><p>Your line becomes a pattern. Height is pitch, length is how many notes, a quick hand plays more of them. Low notes are large and slow, high ones small and quick; triangles move in threes. At first each line is on its own. At four lines the bass comes in, and little by little they all start to follow the harmony.</p><p class="no">No AI. Nothing here is generated: only rules and chance, shaped by my taste.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v25 · 29.11 13:02</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
+<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v26 · 29.11 15:25</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
 <script>
 /* Cells: the rules of the CELLULE engine in residuo (Generative.h), drawn by hand.
    A line = a cell: a short figure of scale degrees from an anchor note, with its own length and step. */
@@ -59,7 +59,10 @@ const STEP=[2,1,.5,2/3,.25];                      // beats per step: half, quart
 const BPM=52, BEAT=60/BPM, BARBEATS=4, BAR=BARBEATS*BEAT, EVOLVE_BARS=4, SWELL_IN=2, SWELL_OUT=3;   // a new line is there at once, at full level: otherwise one cannot tell what it does
 const CALM_BARS=4, SLOW=[0,0,1,1,2];                   // every companion comes in one notch slower than it will be, and finds its pace four bars later
 const T_IN=560,T_HOLD=800,T_OUT=650;   // reading the first line onto the staff
-const BASS_AT=4, FOLLOW_BARS=10, PAD_AFTER=6, SUB_AFTER=12;      // the bass joins at four lines; the lines learn the harmony over ten bars; the pad comes six bars after the bass
+const BASS_AT=4, FOLLOW_BARS=10;                                 // four lines open the keys (and bring the harmony at once if it is not there yet); the lines learn the harmony over ten bars
+// the harmony comes by itself, a while after the first line, and everything in it arrives very slowly:
+// first a pad that is barely there, then a breath of electronics, and only much later the bass
+const HARM_AFTER=8, PAD_IN=16, ELEC_AFTER=10, ELEC_IN=24, SUB_AFTER=16, SUB_IN=24;
 // the Sakamoto shelf of chord loops in residuo (ChordLoop.h). One is picked at every start and every clear.
 const PROGS=[
  ['Winter in Java','Fmaj7 G6 Em7 Am9 Dm9 G7sus4 Cmaj7/E A7sus4'],['Water','Cmaj7 Em7/B Am7 Fmaj7#11 Dm9 Cadd9/E Fmaj7 Gsus4'],
@@ -237,7 +240,7 @@ function evolve(){const alive=cells.filter(c=>!c.dying&&!c.melody&&c.born!==null
   for(const c of alive)if(Math.random()<.5)evolveCell(c);evolveCell(alive[Math.floor(Math.random()*alive.length)])}
 
 /* ---- sound: my soft piano (recorded and cut for residuo), a quiet bass, a slow pad ---- */
-let ac=null,out=null,wet=null,t0=0,started=false;const MASTER=1, PLUCK=2;const SMP=[37,41,44,47,50,53,57,62,65,68,71,74,77,81],buf={};
+let ac=null,out=null,wet=null,echoG=null,t0=0,started=false;const MASTER=1, PLUCK=2;const SMP=[37,41,44,47,50,53,57,62,65,68,71,74,77,81],buf={};
 let unlocked=false;
 function unlock(){                                           // iPhone: sound only starts inside a touch, and the mute switch silences web audio unless the page is in "playback" mode
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
@@ -254,7 +257,8 @@ function audio(){
   const an=ac.createAnalyser();an.fftSize=4096;lim.connect(an);const ab=new Float32Array(4096);window.__lvl=()=>{an.getFloatTimeDomainData(ab);let p=0,q=0;for(const v of ab){q+=v*v;p=Math.max(p,Math.abs(v))}return[Math.sqrt(q/ab.length),p]};
   out=ac.createGain();out.connect(comp);
   const dl=ac.createDelay(2),fb=ac.createGain(),lp=ac.createBiquadFilter(),dw=ac.createGain();dl.delayTime.value=BEAT*.75;fb.gain.value=.34;lp.type='lowpass';lp.frequency.value=1500;dw.gain.value=.16;
-  wet=ac.createGain();wet.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(dw).connect(comp);
+  wet=ac.createGain();wet.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(dw).connect(comp);echoG=dw;
+  {const wow=ac.createOscillator(),wg=ac.createGain();wow.frequency.value=.11;wg.gain.value=.0022;wow.connect(wg).connect(dl.delayTime);wow.start()}      // the echo is a tape: it drifts a little
   const len=Math.floor(ac.sampleRate*3.4),ir=ac.createBuffer(2,len,ac.sampleRate);
   for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let v=0;for(let i=0;i<len;i++){const e=Math.pow(1-i/len,3.2)*Math.min(1,i/(ac.sampleRate*.03));v+=((Math.random()*2-1)-v)*.16;d[i]=v*e*1.6}}
   const rv=ac.createConvolver(),rw=ac.createGain();rv.buffer=ir;rw.gain.value=.3;wet.connect(rv).connect(rw).connect(comp);
@@ -282,13 +286,31 @@ function bass(ch,when,dur,lv){                               // a sub: a pure to
     const o=ac.createOscillator(),gn=ac.createGain();o.type=type;o.frequency.value=hz(note);const v=g0*lv;
     gn.gain.setValueAtTime(0,when);gn.gain.linearRampToValueAtTime(v,when+1.1);gn.gain.setValueAtTime(v,when+Math.max(1.2,dur-.4));gn.gain.linearRampToValueAtTime(0,when+dur+1.6);
     o.connect(gn).connect(out);o.start(when);o.stop(when+dur+1.7)}}
-function pad(ch,when,dur,lv){                                // the same piano without its attack, slow in and slow out
+function pad(ch,when,dur,lv){                                // barely there and muffled: the same piano without its attack, under two filters, with a soft body of pure tones
   const tones=ch.pcs.slice(0,4).map((pc,i)=>{let n=55+((pc-55%12+12)%12);if(i===0&&n>62)n-=12;return n});
-  tones.forEach((n,i)=>voice(n,when+i*.18,.45*lv,{attack:1.8,hold:Math.max(.2,dur-1.6),release:3.2,lp:1100,offset:.22,pan:(i-1.5)*.3,send:1.3}))}
+  tones.forEach((n,i)=>{const w=when+i*.22,pan=(i-1.5)*.3;
+    voice(n,w,.19*lv,{attack:3.2,hold:Math.max(.2,dur-2.8),release:4.6,lp:600,soft:1,offset:.22,pan,send:1.3});
+    for(const dt of [-5,5]){const o=ac.createOscillator(),gn=ac.createGain(),v=.007*lv;o.type='sine';o.frequency.value=hz(n);o.detune.value=dt;
+      gn.gain.setValueAtTime(0,w);gn.gain.linearRampToValueAtTime(v,w+3.4);gn.gain.setValueAtTime(v,w+Math.max(3.5,dur-.6));gn.gain.linearRampToValueAtTime(0,w+dur+4);
+      o.connect(gn);gn.connect(out);gn.connect(wet);o.start(w);o.stop(w+dur+4.1)}})}
+const rbuf={};
+function halo(ch,k,when,dur,lv){                             // the electronics, kept fine: two high tones that shimmer over the chord, and now and then the piano played backwards into the next one
+  [ch.pcs[1+(k%2)],ch.pcs[(k%2)?0:2]].forEach((pc,i)=>{if(pc===undefined)return;const n=84+pc,o=ac.createOscillator(),gn=ac.createGain(),tr=ac.createGain(),lf=ac.createOscillator(),lg=ac.createGain(),v=.0065*lv*(i?.7:1),w=when+i*dur*.25;
+    o.type='sine';o.frequency.value=hz(n);gn.gain.setValueAtTime(0,w);gn.gain.linearRampToValueAtTime(v,w+dur*.45);gn.gain.linearRampToValueAtTime(0,w+dur+2.5);
+    lf.frequency.value=3.3+i*1.1;lg.gain.value=.3;tr.gain.value=.7;lf.connect(lg).connect(tr.gain);o.connect(gn).connect(tr);
+    let node=tr;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=i?.55:-.55;tr.connect(p);node=p}
+    node.connect(out);const sd=ac.createGain();sd.gain.value=1.6;node.connect(sd).connect(wet);o.start(w);lf.start(w);o.stop(w+dur+2.6);lf.stop(w+dur+2.6)});
+  if(k%2===0&&dur>=3.4){const note=72+((ch.pcs[2]??ch.pcs[0])%12),kk=nearest(note);if(kk===null)return;
+    if(!rbuf[kk]){const b=buf[kk],r=ac.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const a=b.getChannelData(c),d=r.getChannelData(c);for(let q=0,m=a.length;q<m;q++)d[q]=a[m-1-q]}rbuf[kk]=r}
+    const rate=Math.pow(2,(note-kk)/12),L=3,end=when+dur,st=end-L,src=ac.createBufferSource(),gn=ac.createGain(),lp=ac.createBiquadFilter(),v=.07*lv;
+    src.buffer=rbuf[kk];src.playbackRate.value=rate;lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=1500;
+    gn.gain.setValueAtTime(0,st);gn.gain.linearRampToValueAtTime(v*.25,st+L*.6);gn.gain.linearRampToValueAtTime(v,end-.03);gn.gain.linearRampToValueAtTime(0,end+.09);
+    src.connect(lp).connect(gn);gn.connect(out);const sd=ac.createGain();sd.gain.value=1.5;gn.connect(sd).connect(wet);
+    src.start(st,Math.max(0,rbuf[kk].duration-L*rate-.02));src.stop(end+.12)}}
 
 /* ---- the clock ---- */
 let nextBar=0;const queue=[];
-let harmBar=-1,follow=0;                                      // the bar at which the harmony joined, and how much the lines listen to it (0..1)
+let harmBar=-1,follow=0,lineBar=-1,keysOpen=false;                                      // the bar at which the harmony joined, and how much the lines listen to it (0..1)
 const barAt=t=>(t-t0)/BAR;
 function chordAt(t){if(harmBar<0)return null;const b=barAt(t)-harmBar;if(b<0)return null;const x=((b%LOOPBARS)+LOOPBARS)%LOOPBARS;let c=CHORDS[0];for(const k of CHORDS)if(k.at<=x+1e-6)c=k;return c}
 function fit(c,d,step,when){
@@ -308,15 +330,19 @@ function schedule(){
   const horizon=ac.currentTime+.14,alive=cells.filter(c=>!c.dying).length;
   while(t0+nextBar*BAR<horizon){
     const when=t0+nextBar*BAR;
-    if(harmBar<0&&alive>=BASS_AT)harmBar=nextBar;                       // four lines: the bass comes in on this bar
+    if(alive===0)lineBar=-1;else if(lineBar<0)lineBar=nextBar;
+    if(harmBar<0&&(alive>=BASS_AT||(lineBar>=0&&nextBar-lineBar>=HARM_AFTER)))harmBar=nextBar;      // a while after the first line, or at once with four lines
     if(harmBar>=0&&alive===0)harmBar=-1;
     if(harmBar>=0){const hb=nextBar-harmBar,x=((hb%LOOPBARS)+LOOPBARS)%LOOPBARS,lv=Math.min(1,.4+hb/8)*(alive>=2?1:.5);
       for(const ch of CHORDS)if(ch.at>=x-1e-6&&ch.at<x+1-1e-6){const tw=Math.max(when+(ch.at-x)*BAR,ac.currentTime+.01),du=ch.bars*BAR;
-        if(hb>=SUB_AFTER)bass(ch,tw,du,lv*Math.min(1,(hb-SUB_AFTER+1)/10));if(hb>=PAD_AFTER)pad(ch,tw,du,Math.min(1,(hb-PAD_AFTER+1)/6))}}
+        pad(ch,tw,du,Math.pow(Math.min(1,(hb+1)/PAD_IN),1.5));
+        if(hb>=ELEC_AFTER)halo(ch,CHORDS.indexOf(ch),tw,du,Math.min(1,(hb-ELEC_AFTER+1)/ELEC_IN));
+        if(hb>=SUB_AFTER)bass(ch,tw,du,lv*Math.min(1,(hb-SUB_AFTER+1)/SUB_IN))}}
     if(nextBar>0&&nextBar%EVOLVE_BARS===0)queue.push({t:when,evolve:true});
     nextBar++}
   duck=Math.max(0,duck-.025/(BAR/1)*1);
   follow=harmBar<0?0:clamp((barAt(ac.currentTime)-harmBar)/FOLLOW_BARS,0,1);
+  if(echoG)echoG.gain.setTargetAtTime(.16+.11*(harmBar<0?0:clamp((barAt(ac.currentTime)-harmBar-ELEC_AFTER)/ELEC_IN,0,1)),ac.currentTime,1.5);      // with the electronics the echo opens a little
   for(const c of cells){
     let sb=STEP[c.codeNow===undefined?c.code:c.codeNow]*BEAT;
     if(c.born===null){c.codeNow=c.melody?c.code:SLOW[c.code];sb=STEP[c.codeNow]*BEAT;c.born=Math.ceil((ac.currentTime+.03-t0)/sb)*sb+t0;c.tNext=c.born;c.pos=0;c.switchAt=t0+(Math.ceil((c.born-t0)/BAR-1e-6)+CALM_BARS)*BAR}
@@ -435,7 +461,7 @@ function guideStep(){const n=cells.filter(c=>!c.dying).length;return Math.min(GU
 function ghostPts(spec){const [x0,y0,x1,y1,amp]=spec,o=[];for(let i=0;i<=40;i++){const t=i/40;o.push({x:W*(x0+(x1-x0)*t),y:H*(y0+(y1-y0)*t+amp*Math.sin(t*6.283))})}return o}
 function kill(c){if(!c||c.dying)return;c.dying=true;c.dieAt=ac?ac.currentTime-(SWELL_OUT-1)*BAR:0}
 undoB.addEventListener('click',()=>{while(history.length){const id=history.pop(),c=cells.find(x=>x.id===id&&!x.dying);if(c){kill(c);break}}ui()});
-clearB.addEventListener('click',()=>{for(const c of cells)kill(c);history=[];harmBar=-1;drawn=0;document.querySelector('.foot').classList.remove('gone');keysA=0;keyCount=3;presses=0;bg.clearRect(0,0,bgc.width,bgc.height);pickProg();ui()});
+clearB.addEventListener('click',()=>{for(const c of cells)kill(c);history=[];harmBar=-1;lineBar=-1;keysOpen=false;drawn=0;document.querySelector('.foot').classList.remove('gone');keysA=0;keyCount=3;presses=0;bg.clearRect(0,0,bgc.width,bgc.height);pickProg();ui()});
 addEventListener('keydown',e=>{if(e.key==='z'&&(e.metaKey||e.ctrlKey)){e.preventDefault();undoB.click()}});
 document.addEventListener('visibilitychange',()=>{if(ac&&document.hidden)ac.suspend();});
 
@@ -530,7 +556,7 @@ function frame(){
     if(ready&&(zgp||gd[1])&&!cur){const gp=zgp||ghostPts(gd[1]),ph=(performance.now()/2600)%1;g.globalAlpha=.3;g.strokeStyle='#ece9e4';g.lineWidth=1.2;g.setLineDash([2,9]);path(gp);g.stroke();g.setLineDash([]);
       const k=Math.min(gp.length-1,Math.floor(ph*gp.length)),p=gp[k];g.globalAlpha=.8*Math.sin(Math.PI*ph);g.fillStyle='#ece9e4';g.beginPath();g.arc(p.x,p.y,4,0,6.283);g.fill()}}
   // the keys
-  {const want=started&&harmBar>=0&&barAt(now)-harmBar>=1.5&&cells.filter(c=>!c.dying).length>=BASS_AT-1?1:0;keysA+=(want-keysA)*.04;
+  {const nl=cells.filter(c=>!c.dying).length;if(nl>=BASS_AT)keysOpen=true;else if(nl===0)keysOpen=false;const want=started&&keysOpen&&harmBar>=0&&barAt(now)-harmBar>=1.5&&nl>=BASS_AT-1?1:0;keysA+=(want-keysA)*.04;
     if(keysA>.02){g.globalCompositeOperation='screen';for(let i=0;i<NK;i++){kA[i]+=((keyOn(i)?1:0)-kA[i])*.06;if(kA[i]<.02)continue;const k=keyBox(i),f=kflash[i],col=PAL[i%PAL.length],c2=PAL[(i+3)%PAL.length],r=k.r*(1+f*.25)*(.6+.4*kA[i]),kind=i%4,keysA0=keysA;keysA=keysA0*kA[i];kflash[i]=f*.9;
       g.globalAlpha=.3*keysA;g.fillStyle=rgba(col,1);g.beginPath();g.arc(k.x,k.y,r*1.32,0,6.283);g.fill();
       g.globalAlpha=.95*keysA;g.fillStyle=rgba(col,1);g.beginPath();
