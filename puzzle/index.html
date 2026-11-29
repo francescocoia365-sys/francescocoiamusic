@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Puzzle — Francesco Coia</title>
-<meta name="description" content="Tap a rhythm. It becomes the pulse of a piece that is in pieces: turn them, swap them, put it back together.">
+<meta name="description" content="Five areas, five sounds. Tap a rhythm: it loops, and every new tap adds to it.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#070707">
 <link rel="preload" href="../fonts/unbounded-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -42,62 +42,32 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <script defer src="https://cloud.umami.is/script.js" data-website-id="316d95d2-56e9-49cc-b9e7-a5a62e7ffebe" data-domains="francescocoiamusic.com,www.francescocoiamusic.com"></script>
 </head>
 <body>
-<canvas id="cv" aria-label="Puzzle board: nine pieces of a piece of music. Tap a piece to turn it, drag it onto another to swap them."></canvas>
-<header class="top"><a href="../" id="home">Francesco Coia</a><div class="acts"><button type="button" id="shuffle" hidden>Shuffle</button><button type="button" id="again" hidden>New rhythm</button></div></header>
-<div class="intro" id="intro"><small>Solve with me</small><h1>Tap<br>a rhythm</h1><p>A few taps, anywhere on the screen. Your rhythm becomes the pulse. The rest of the piece is in pieces: put it back together.</p><p class="no">No AI. Only rules, chance and your hands.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="hint" id="hint"></p><div class="row"><span id="ver">v1 · 29.11 23:56</span><b id="count"></b></div></footer>
+<canvas id="cv" aria-label="Five areas, one sound each. Tap a rhythm in an area and it loops; every new tap adds to it. Spread or pinch two fingers on an area to make its pattern grow or thin out."></canvas>
+<header class="top"><a href="../" id="home">Francesco Coia</a><div class="acts"><button type="button" id="clear" hidden>Start over</button></div></header>
+<div class="intro" id="intro"><small>Play with me</small><h1>Tap<br>a rhythm</h1><p>Five areas, five sounds. Tap a rhythm in one of them and it loops. Every new tap adds to it.</p><p class="no">No AI. Only rules, chance and your hands.</p><button type="button" id="start">Tap for sound</button></div>
+<footer class="foot"><p class="hint" id="hint"></p><div class="row"><span id="ver">v2 · 30.11 00:09</span><b id="count"></b></div></footer>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),intro=$('intro'),startB=$('start'),hint=$('hint'),countEl=$('count'),shufB=$('shuffle'),againB=$('again');
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),intro=$('intro'),startB=$('start'),hint=$('hint'),countEl=$('count'),clearB=$('clear');
 if(/[?&]from=ig\b/.test(location.search))$('home').href='../ig/';
-const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches,TOUCH=matchMedia('(pointer: coarse)').matches;
 const INK='236,233,228';
-/* the nine pieces. Row on the board = register (higher is higher). Column = which pattern the piece plays. */
-const TYPES=['pulse','noise','sub','echo','grain','thud','glass','drift','dust'];
-const TINT={pulse:'236,233,228',noise:'159,176,194',sub:'132,140,206',echo:'205,182,140',grain:'188,198,194',thud:'206,146,128',glass:'168,210,208',drift:'186,160,204',dust:'196,186,164'};
-const PENT=[50,53,55,57,60,62,65];                                   // D minor pentatonic: every piece stays inside it
+const TINT={pulse:'236,233,228',glass:'168,210,208',grain:'196,186,164',thud:'206,146,128',noise:'159,176,194'};
+const PENT=[50,53,55,57,60,62,65];                                   // D minor pentatonic: whatever is tapped stays inside it
 const CH=[{r:38,n:[50,57,64,65]},{r:34,n:[46,53,62,69]},{r:31,n:[43,50,58,65]},{r:36,n:[48,55,62,67]}];
-const ORDER=[[0,1,2,3],[0,2,1,3],[0,3,1,2]],BARS=[1,2,4];
 const mtof=m=>440*Math.pow(2,(m-69)/12),rnd=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function euclid(k,n,rot){const a=[];for(let i=0;i<n;i++)a.push(((i*k)%n)<k);return a.map((_,i)=>a[(i+rot)%n])}
-const GRAIN=[euclid(5,16,2),euclid(7,16,3),euclid(11,16,1)],GLASS=[euclid(3,16,2),euclid(3,16,5),euclid(4,16,7)];
-const THUD=[[0,4,8,12],[0,6,10],[0,3,8,11]],SUBP=[[0],[0,10],[0,6,12]],SHIFT=[2,3,6];
+/* five areas, one sound each. d is how far the area is opened: .5 = exactly what was tapped, more = the pattern grows by rule, less = it thins out */
+const A=[{k:'pulse',max:8,cap:10},{k:'glass',max:6,cap:6},{k:'grain',max:10,cap:16},{k:'thud',max:6,cap:5},{k:'noise',max:4,cap:0}].map(a=>({...a,hits:[],gen:[],d:.5,x:0,y:0,w:0,h:0,flash:0}));
+const area=k=>A.find(a=>a.k===k);
 
 /* ---- state ---- */
-let W=0,H=0,DPR=1,S=0,bx=0,by=0,cell=0,gap=0;
-let phase='intro',ready=false,taps=[],seed=null,tiles=[],grid=[],solved=false,acts=0,liveN=1,morphT=0,doneT=0;
-let drag=null,rings=[];
-
+let W=0,H=0,DPR=1,ready=false,phase='intro',raw=[],L=16,bornT=0,stage=0,rings=[],lastSub=0,sawLP=null;
 function resize(){DPR=Math.min(devicePixelRatio||1,2.5);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
-  const padX=Math.max(18,W*.05),top=78,bot=86;S=Math.min(W-2*padX,H-top-bot,640);bx=(W-S)/2;by=top+(H-top-bot-S)/2;gap=S*.03;cell=(S-2*gap)/3;
-  for(const t of tiles){const p=cellXY(t.cell);t.x=p[0];t.y=p[1]}}
-const cellXY=i=>[bx+(i%3)*(cell+gap)+cell/2,by+Math.floor(i/3)*(cell+gap)+cell/2];
+  const px=Math.max(16,W*.045),top=74,bot=100,g=Math.max(8,Math.min(W,H)*.022),bw=W-2*px,bh=H-top-bot;
+  if(W>H*1.15){const h=Math.min(bh,560),w=(bw-4*g)/5,y=top+(bh-h)/2;A.forEach((a,i)=>{a.x=px+i*(w+g);a.y=y;a.w=w;a.h=h})}
+  else{const h1=(bh-2*g)*.36,h3=bh-2*g-2*h1,w=(bw-g)/2;A.forEach((a,i)=>{if(i<4){a.x=px+(i%2)*(w+g);a.y=top+Math.floor(i/2)*(h1+g);a.w=w;a.h=h1}else{a.x=px;a.y=top+2*(h1+g);a.w=bw;a.h=h3}})}}
 addEventListener('resize',resize);
-
-/* ---- the puzzle: a tree of connections laid on the 3×3 board, then turned and swapped ---- */
-const DX=[0,1,0,-1],DY=[-1,0,1,0];
-function neighbour(i,d){const x=i%3+DX[d],y=Math.floor(i/3)+DY[d];return x<0||x>2||y<0||y>2?-1:y*3+x}
-const port=(t,d)=>t.ports[((d-t.rot)%4+4)%4];
-function makePuzzle(){
-  for(let tries=0;tries<60;tries++){
-    const ports=[...Array(9)].map(()=>[false,false,false,false]),seen=new Set([4]),stack=[4];
-    while(stack.length){const c=stack[stack.length-1],opts=[0,1,2,3].filter(d=>{const n=neighbour(c,d);return n>=0&&!seen.has(n)});
-      if(!opts.length){stack.pop();continue}const d=opts[Math.floor(rnd()*opts.length)],n=neighbour(c,d);ports[c][d]=true;ports[n][(d+2)%4]=true;seen.add(n);stack.push(n)}
-    if(rnd()<.5){const c=Math.floor(rnd()*9),d=Math.floor(rnd()*4),n=neighbour(c,d);if(n>=0){ports[c][d]=true;ports[n][(d+2)%4]=true}}
-    const order=TYPES.slice().sort(()=>rnd()-.5);
-    tiles=order.map((type,i)=>({type,ports:ports[i],rot:Math.floor(rnd()*4),cell:i,ang:0,x:0,y:0,flash:0,live:false,lit:0,link:[false,false,false,false]}));
-    for(let k=0;k<3;k++){const a=Math.floor(rnd()*9),b=Math.floor(rnd()*9);if(a!==b){const ca=tiles[a].cell;tiles[a].cell=tiles[b].cell;tiles[b].cell=ca}}
-    for(const t of tiles){t.ang=t.rot*Math.PI/2;const p=cellXY(t.cell);t.x=p[0];t.y=p[1]}
-    solve();if(liveN<=3)break}
-  solved=false}
-function solve(){
-  grid=[];for(const t of tiles){grid[t.cell]=t;t.live=false;t.link=[false,false,false,false]}
-  for(const t of tiles)for(let d=0;d<4;d++){const n=neighbour(t.cell,d);t.link[d]=n>=0&&port(t,d)&&port(grid[n],(d+2)%4)}
-  const src=tiles.find(t=>t.type==='pulse'),q=[src];src.live=true;
-  while(q.length){const t=q.shift();for(let d=0;d<4;d++)if(t.link[d]){const n=grid[neighbour(t.cell,d)];if(!n.live){n.live=true;n.dist=(t.dist||0)+1;q.push(n)}}}
-  src.dist=0;liveN=tiles.filter(t=>t.live).length;return liveN}
-const tileOf=type=>tiles.find(t=>t.type===type);
-const rowOf=t=>Math.floor(t.cell/3),colOf=t=>t.cell%3,OCT=[12,0,-12];
+const areaAt=(x,y)=>A.find(a=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h);
 
 /* ---- sound: everything is synthesised here, nothing is sampled ---- */
 let ac=null,out=null,send=null,mlp=null,dl=null,padLevel=null,padDuck=null,padBP=[],padSaw=[],padNoiseG=null,padSawG=null,dustG=null,noiseBuf=null,an=null;
@@ -114,7 +84,7 @@ function audio(){
   ac=new AC({latencyHint:'interactive'});
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=18;comp.ratio.value=3;comp.attack.value=.02;comp.release.value=.28;
   const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;
-  mlp=ac.createBiquadFilter();mlp.type='lowpass';mlp.frequency.value=900;mlp.Q.value=.4;
+  mlp=ac.createBiquadFilter();mlp.type='lowpass';mlp.frequency.value=1500;mlp.Q.value=.4;
   out=ac.createGain();out.gain.value=.85;out.connect(mlp).connect(comp).connect(lim).connect(ac.destination);
   an=ac.createAnalyser();an.fftSize=4096;lim.connect(an);const ab=new Float32Array(4096);window.__lvl=()=>{an.getFloatTimeDomainData(ab);let p=0,q=0;for(const v of ab){q+=v*v;p=Math.max(p,Math.abs(v))}return[Math.sqrt(q/ab.length),p]};
   dl=ac.createDelay(2);const fb=ac.createGain(),lp=ac.createBiquadFilter(),dw=ac.createGain();dl.delayTime.value=.4;fb.gain.value=.4;lp.type='lowpass';lp.frequency.value=1500;dw.gain.value=.5;
@@ -126,7 +96,7 @@ function audio(){
   {const s=ac.createGain();s.gain.value=.12;padLevel.connect(s).connect(send)}
   const ns=ac.createBufferSource();ns.buffer=noiseBuf;ns.loop=true;ns.start();
   padNoiseG=ac.createGain();padNoiseG.gain.value=1;padSawG=ac.createGain();padSawG.gain.value=.5;
-  const sawLP=ac.createBiquadFilter();sawLP.type='lowpass';sawLP.frequency.value=480;sawLP.Q.value=.6;sawLP.connect(padSawG).connect(padDuck);
+  sawLP=ac.createBiquadFilter();sawLP.type='lowpass';sawLP.frequency.value=480;sawLP.Q.value=.6;sawLP.connect(padSawG).connect(padDuck);
   {const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=.06;lg.gain.value=170;l.connect(lg).connect(sawLP.frequency);l.start()}
   for(let i=0;i<4;i++){const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=26;bp.frequency.value=mtof(CH[0].n[i]);const g=ac.createGain();g.gain.value=3.2;
     const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=.05+i*.023;lg.gain.value=1.3;l.connect(lg).connect(g.gain);l.start();
@@ -156,129 +126,116 @@ function noiseHit(t,v,hp,len,type){const s=ac.createBufferSource();s.buffer=nois
 function thudV(t,v,f0,f1){const o=ac.createOscillator();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+.09);const g=env(t,.003,.62*v,.3);o.connect(g).connect(out);o.start(t);o.stop(t+.4);
   if(padDuck){padDuck.gain.cancelScheduledValues(t);padDuck.gain.setValueAtTime(1,t);padDuck.gain.linearRampToValueAtTime(.42,t+.02);padDuck.gain.linearRampToValueAtTime(1,t+stepDur*3.2)}}
 function glassV(m,t,v){const f=mtof(m),end=t+2.2,g=env(t,.006,.13*v,1.9);tone('sine',f,t,end).connect(g);const h=ac.createGain();h.gain.value=.18;tone('sine',f*2.76,t,end).connect(h).connect(g);toOut(g,.6)}
-function fxAt(type,t,v){fx.push({t,type,v:v||1})}
+function fxAt(o,t,v){fx.push({t,o,v:v||1})}
 
-function setChord(i,t,row,col){const c=CH[i],sh=OCT[row];
-  padBP.forEach((bp,k)=>bp.frequency.setTargetAtTime(mtof(c.n[k]+sh),t,.3));
-  padSaw.forEach((o,k)=>o.frequency.setTargetAtTime(mtof(c.n[k>>1]-12+sh),t,.3));
-  padNoiseG.gain.setTargetAtTime([1,.75,.45][col],t,.4);padSawG.gain.setTargetAtTime([.3,.6,1][col],t,.4)}
+/* ---- the rules ---- */
+const nHit=a=>a.d>=.5?a.hits.length:a.d<.05?0:Math.max(1,Math.ceil(a.hits.length*a.d*2));          // pinched: the last taps step back first
+const nGen=a=>a.hits.length?Math.round(clamp((a.d-.5)*2,0,1)*a.gen.length):0;                     // spread: grown notes come in one by one
+function regen(a){                                            // the notes an area can grow, all derived from what was tapped there
+  const occ=new Set(a.hits.map(h=>h.step)),g=[],add=(step,o)=>{step=((step%L)+L)%L;if(occ.has(step)||g.length>=a.cap)return;occ.add(step);g.push({step,f:0,...o})};
+  if(a.k==='pulse'||a.k==='glass'){const sh=a.k==='pulse'?[[3,2,0],[6,4,0],[L/2,0,12]]:[[5,3,0],[10,1,0],[7,5,0]];     // answers: the same taps a little later, a little higher
+    for(const [ds,dd,oc] of sh)for(const h of a.hits){const deg=h.deg+dd;add(h.step+ds,{deg:deg%7,oct:(deg>=7?12:0)+oc,ny:h.ny})}}
+  else if(a.k!=='noise'&&a.hits.length){const base=a.k==='thud'?[0,8,4,12,10,6,14]:[2,6,10,14,0,4,8,12,1,5,9,13,3,7,11,15],ny=a.hits.reduce((s,h)=>s+h.ny,0)/a.hits.length;
+    for(const st of base)for(let o=0;o<L;o+=16)add(st+o,{ny,deg:0,oct:0})}
+  a.gen=g}
+function addHit(a,step,ny){
+  const deg=clamp(Math.floor(ny*7),0,6);
+  if(a.k==='noise'){if(a.hits.length>=4)a.hits=[];a.hits.push({step:0,ny,deg,f:1});return}       // each tap on the pad adds a chord to its walk; the fifth starts again
+  const h=a.hits.find(x=>x.step===step);if(h){h.ny=ny;h.deg=deg;h.f=1}else{a.hits.push({step,ny,deg,oct:0,v:.8+rnd()*.2,f:1});if(a.hits.length>a.max)a.hits.shift()}
+  regen(a);return a.hits.find(x=>x.step===step)}
+function sound(a,h,t,soft){
+  if(a.k==='pulse')pluck(PENT[h.deg]+(h.oct||0),t,soft?.55:h.v||.9);
+  else if(a.k==='glass')glassV(PENT[h.deg]+24+(h.oct||0),t,soft?.5:.95);
+  else if(a.k==='grain'){const v=(soft?.055:.12)*(.7+rnd()*.5);noiseHit(t,v,2500+h.ny*7500,.035)}
+  else if(a.k==='thud'){thudV(t,soft?.5:1,95+h.ny*60,40+h.ny*22);if(!soft&&t-lastSub>stepDur*3.5){subV(CH[Math.max(0,chordNow)].r+12,t,.8);lastSub=t}}}
 function step(n,t){
-  const s=n%16,bar=Math.floor(n/16),T={};for(const k of TYPES)T[k]=tileOf(k);
-  let ci=0;if(T.drift.live)ci=ORDER[colOf(T.drift)][Math.floor(bar/BARS[rowOf(T.drift)])%4];
-  if(s===0||ci!==chordNow){if(ci!==chordNow&&T.drift.live)fxAt('drift',t);chordNow=ci;setChord(ci,t,rowOf(T.noise),colOf(T.noise))}
-  const ch=CH[ci],p=n%seed.L,hit=seed.hits[p];
-  if(hit!==undefined){pluck(PENT[hit.deg]+OCT[rowOf(T.pulse)],t,hit.vel);fxAt('pulse',t)}
-  if(T.echo.live){const h=seed.hits[((n-SHIFT[colOf(T.echo)])%seed.L+seed.L)%seed.L];if(h){echoV(PENT[(h.deg+2)%7]+12+OCT[rowOf(T.echo)]+(h.deg+2>=7?12:0),t,.8);fxAt('echo',t)}}
-  if(T.sub.live&&SUBP[colOf(T.sub)].includes(s)){subV(ch.r+[24,12,0][rowOf(T.sub)],t,s===0?1:.7);fxAt('sub',t)}
-  if(T.grain.live&&GRAIN[colOf(T.grain)][s]){const v=.05+rnd()*.11,hp=[9000,6000,3200][rowOf(T.grain)];noiseHit(t,v,hp,.035);if(rnd()<.14)noiseHit(t+stepDur/2,v*.6,hp,.025);fxAt('grain',t,.6)}
-  if(T.thud.live&&THUD[colOf(T.thud)].includes(s)){const r=rowOf(T.thud);thudV(t,s===0?1:.8,[150,120,95][r],[62,48,40][r]);fxAt('thud',t)}
-  if(T.glass.live&&GLASS[colOf(T.glass)][s]&&rnd()<.6){glassV(ch.n[Math.floor(rnd()*4)]+24+OCT[rowOf(T.glass)],t,.6+rnd()*.4);fxAt('glass',t)}
-}
-function mix(t){                                             // what is connected is heard; the more is connected, the more the whole piece opens
-  const T=k=>tileOf(k);padLevel.gain.setTargetAtTime(T('noise').live?.44:0,t,.7);
-  dustG.gain.setTargetAtTime(T('dust').live?[1,.6,.35][rowOf(T('dust'))]:0,t,.5);
-  mlp.frequency.setTargetAtTime(900*Math.pow(15,(liveN-1)/8)*(T('dust').live?1:.8),t,.5)}
-function tick(){if(!ac||phase!=='play')return;const now=ac.currentTime;if(nextT<now-.2){nStep+=Math.ceil((now-nextT)/stepDur);nextT=now+.05}
+  const s=n%L,bar=Math.floor(n/16),pad=area('noise'),nc=pad.hits.length,ci=nc?Math.floor(bar/2)%nc:0;
+  if(ci!==chordNow){chordNow=ci;const c=CH[ci];padBP.forEach((bp,k)=>bp.frequency.setTargetAtTime(mtof(c.n[k]),t,.3));padSaw.forEach((o,k)=>o.frequency.setTargetAtTime(mtof(c.n[k>>1]-12),t,.3));if(nc>1)fxAt(pad,t)}
+  for(const a of A){if(a.k==='noise')continue;const nh=nHit(a),ng=nGen(a);
+    for(let i=0;i<nh;i++){const h=a.hits[i];if(h.step===s&&!(t<h.skip)){sound(a,h,t,false);fxAt(h,t);fxAt(a,t,.7)}}
+    for(let i=0;i<ng;i++){const h=a.gen[i];if(h.step===s){sound(a,h,t,true);fxAt(h,t,.8)}}}}
+function mix(){if(!ac)return;const t=ac.currentTime,pad=area('noise'),on=pad.hits.length>0&&pad.d>=.05,act=A.filter(a=>nHit(a)>0).length;
+  padLevel.gain.setTargetAtTime(on?.2+pad.d*.45:0,t,.5);padNoiseG.gain.setTargetAtTime(.4+pad.d*.9,t,.3);sawLP.frequency.setTargetAtTime(330+pad.d*520,t,.3);
+  dustG.gain.setTargetAtTime(act?.5:0,t,.8);mlp.frequency.setTargetAtTime(1500*Math.pow(9,Math.max(0,act-1)/4),t,.5)}
+function tick(){if(!ac||phase!=='loop')return;const now=ac.currentTime;if(nextT<now-.2){const k=Math.ceil((now+.05-loopT0)/stepDur);nStep=k;nextT=loopT0+k*stepDur}
   while(nextT<now+.14){step(nStep,nextT);nextT+=stepDur;nStep++}}
 
-/* ---- the visitor's rhythm becomes the seed ---- */
-function tapAt(x,y){
-  if(!ac)return;const now=ac.currentTime,deg=clamp(Math.floor((1-(y-H*.2)/(H*.62))*7),0,6);
-  taps.push({t:now,x,y,deg});pluck(PENT[deg],now,.9);rings.push({x,y,t:performance.now(),c:INK});
-  intro.classList.add('dim');hint.textContent=taps.length<3?'Keep going.':'Good. Stop whenever it feels like a phrase.'}
-function finishTaps(){
-  const iv=[];for(let i=1;i<taps.length;i++)iv.push(taps[i].t-taps[i-1].t);const sorted=iv.slice().sort((a,b)=>a-b),med=sorted[Math.floor(sorted.length/2)];
-  let bpm=30/med;while(bpm>=120)bpm/=2;while(bpm<60)bpm*=2;stepDur=15/bpm;
-  let pos=taps.map(p=>Math.round((p.t-taps[0].t)/stepDur));const L=pos[pos.length-1]<16?16:32,hits={};
-  const same=taps.every(p=>p.deg===taps[0].deg);                     // tapped on one spot: the timing draws the melody (long wait = home, short = step up)
-  taps.forEach((p,i)=>{let deg=p.deg;if(same){const g=i?iv[i-1]/med:2;deg=clamp(p.deg+(i===0?0:g>1.6?-1:g<.7?2:1)*(i%2?1:-1)+(i%3===2?1:0),0,6)}
-    hits[pos[i]%L]={deg,vel:i===0?1:.72+.2*(i%2)}});
-  seed={L,hits,bpm};dl.delayTime.setTargetAtTime(stepDur*3,ac.currentTime,.05);
-  makePuzzle();phase='morph';morphT=performance.now();intro.classList.remove('dim');intro.classList.add('gone');
-  nStep=0;chordNow=-1;nextT=ac.currentTime+.45;loopT0=nextT;mix(ac.currentTime);
-  setTimeout(()=>{phase='play';shufB.hidden=againB.hidden=false;hint.textContent='Tap a piece to turn it. Drag one onto another to swap them.';status()},REDUCE?0:420);
-  try{window.umami&&umami.track('Puzzle rhythm',{taps:taps.length,bpm:Math.round(bpm)})}catch(_){}}
-function status(){countEl.textContent=phase==='play'?liveN+' of 9 connected':'';
-  if(phase==='play'&&acts>=3&&!solved)hint.textContent='Higher on the board sounds higher. Each column plays a different pattern.';}
-function changed(before){
-  const now=ac.currentTime;solve();mix(now);acts++;
-  if(liveN>before){glassV(74,now+.02,.5);glassV(81,now+.12,.4)}else if(liveN<before)noiseHit(now,.12,300,.12,'lowpass');else noiseHit(now,.05,5000,.02);
-  if(liveN===9&&!solved){solved=true;doneT=performance.now();[62,69,74,77,81,86].forEach((m,i)=>glassV(m,now+.15+i*stepDur,.7));
-    for(const t of tiles)fxAt(t.type,now+.15+t.dist*stepDur*1.5,1.6);hint.textContent='Solved. Keep moving the pieces: the music follows.';
-    try{window.umami&&umami.track('Puzzle solved',{moves:acts})}catch(_){}}
-  status()}
+/* ---- taps ---- */
+function tap(a,ny,now){                                         // returns how to take the tap back (a pinch starts with two taps that were not meant as notes)
+  const deg=clamp(Math.floor(ny*7),0,6),snap=a.hits.slice();
+  if(a.k!=='noise')sound(a,{deg,ny,oct:0,v:.95},now,false);a.flash=1;
+  if(phase==='first'){const r={t:now,a,ny};raw.push(r);if(a.k==='noise'){addHit(a,0,ny);mix()}return()=>{raw=raw.filter(x=>x!==r);if(a.k==='noise'){a.hits=snap;mix()}}}
+  const st=Math.round((now-loopT0)/stepDur),h=addHit(a,((st%L)+L)%L,ny);if(h)h.skip=loopT0+st*stepDur+stepDur*.5;mix();guide();
+  return()=>{a.hits=snap;regen(a);mix();guide()}}
+function finish(){                                              // the first taps set the tempo and become the first loop
+  const ts=raw.map(r=>r.t);let bpm=84;
+  if(ts.length>=2){const iv=[];for(let i=1;i<ts.length;i++)iv.push(ts[i]-ts[i-1]);iv.sort((x,y)=>x-y);bpm=30/Math.max(.06,iv[Math.floor(iv.length/2)]);while(bpm>=120)bpm/=2;while(bpm<60)bpm*=2}
+  stepDur=15/bpm;const pos=ts.map(t=>Math.round((t-ts[0])/stepDur));L=pos[pos.length-1]<16?16:32;
+  raw.forEach((r,i)=>{if(r.a.k!=='noise')addHit(r.a,pos[i]%L,r.ny)});raw=[];
+  loopT0=ts[0];const k=Math.ceil((ac.currentTime+.06-loopT0)/stepDur);nStep=k;nextT=loopT0+k*stepDur;chordNow=-1;
+  dl.delayTime.setTargetAtTime(stepDur*3,ac.currentTime,.05);phase='loop';clearB.hidden=false;mix();guide();
+  try{window.umami&&umami.track('Puzzle rhythm',{bpm:Math.round(bpm)})}catch(_){}}
+function guide(){
+  const used=A.filter(a=>a.hits.length).length,grown=A.reduce((s,a)=>s+nGen(a),0),yours=A.reduce((s,a)=>s+(a.k==='noise'?0:nHit(a)),0);
+  const two=TOUCH?'Spread two fingers on an area and its pattern grows. Pinch and it thins out.':'Scroll on an area: up and its pattern grows, down and it thins out.';
+  if(phase==='first')hint.textContent=raw.length?(raw.length<3?'Keep going.':'Good. Stop for a moment and it loops.'):'Tap a rhythm in one of the areas. Then stop for a moment.';
+  else if(used<2)hint.textContent='It loops. Now tap in another area, in time or not: it finds its place.';
+  else if(used<3&&!grown)hint.textContent='Every tap stays in the loop. Higher in an area sounds higher.';
+  else if(!grown&&stage<2)hint.textContent=two;
+  else if(used<5)hint.textContent='When an area is full, the oldest tap leaves and the new one stays.';
+  else hint.textContent='It is yours now. Keep tapping: it never stops changing.';
+  if(grown)stage=2;
+  countEl.textContent=phase==='loop'?yours+' tapped'+(grown?' · '+grown+' grown':''):''}
 
 /* ---- input ---- */
-function begin(){if(ready)return;audio();unlock();ready=true;phase='tap';startB.classList.add('gone');hint.textContent='Tap a rhythm, anywhere. Four taps or more.';
+function begin(){if(ready)return;audio();unlock();ready=true;phase='first';bornT=performance.now();startB.classList.add('gone');intro.classList.add('gone');guide();
   if(ac)glassV(74,ac.currentTime+.05,.5);try{window.umami&&umami.track('Puzzle sound on')}catch(_){}}
 startB.addEventListener('click',e=>{e.stopPropagation();begin()});
-function cellAt(x,y){for(let i=0;i<9;i++){const p=cellXY(i);if(Math.abs(x-p[0])<=cell/2+gap/2&&Math.abs(y-p[1])<=cell/2+gap/2)return i}return -1}
+const ptr=new Map();let pinch=null;
 cv.addEventListener('pointerdown',e=>{
-  if(phase==='tap'){audio();unlock();if(e.clientY>70)tapAt(e.clientX,e.clientY);return}
-  if(phase!=='play')return;const i=cellAt(e.clientX,e.clientY);if(i<0)return;
-  drag={t:grid[i],x0:e.clientX,y0:e.clientY,moved:false,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
-  if(!drag.moved&&Math.hypot(dx,dy)>12)drag.moved=true;if(drag.moved){const p=cellXY(drag.t.cell);drag.t.x=p[0]+dx;drag.t.y=p[1]+dy;drag.over=cellAt(e.clientX,e.clientY)}});
-function drop(e){if(!drag||e.pointerId!==drag.id)return;const d=drag,before=liveN;drag=null;
-  if(!d.moved){d.t.rot++;changed(before);return}
-  const i=cellAt(e.clientX,e.clientY);if(i>=0&&i!==d.t.cell&&e.type!=='pointercancel'){const o=grid[i];o.cell=d.t.cell;d.t.cell=i;changed(before)}}
-cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
-shufB.addEventListener('click',()=>{if(phase!=='play')return;makePuzzle();acts=0;mix(ac.currentTime);hint.textContent='New pieces, same rhythm.';status()});
-againB.addEventListener('click',()=>{if(phase!=='play')return;phase='tap';taps=[];seed=null;tiles=[];acts=0;shufB.hidden=againB.hidden=true;countEl.textContent='';
-  padLevel.gain.setTargetAtTime(0,ac.currentTime,.3);dustG.gain.setTargetAtTime(0,ac.currentTime,.3);mlp.frequency.setTargetAtTime(2400,ac.currentTime,.3);hint.textContent='Tap a new rhythm, anywhere. Four taps or more.'});
+  if(!ready||!ac)return;audio();unlock();const a=areaAt(e.clientX,e.clientY);if(!a)return;
+  const now=ac.currentTime,ny=clamp(1-(e.clientY-a.y)/a.h,0,.999),p={a,x:e.clientX,y:e.clientY,t:now,pair:null,d0:0,undo:null};
+  p.undo=tap(a,ny,now);rings.push({x:p.x,y:p.y,t:performance.now(),c:TINT[a.k]});
+  const o=[...ptr.values()].find(q=>q.a===a&&!q.pair);if(o){p.pair=o;o.pair=p;p.d0=o.d0=Math.hypot(p.x-o.x,p.y-o.y)}
+  ptr.set(e.pointerId,p);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(!p.pair)return;
+  const dist=Math.hypot(p.x-p.pair.x,p.y-p.pair.y);
+  if(!pinch&&Math.abs(dist-p.d0)>22&&phase==='loop'){pinch={a:p.a,d:p.a.d,p,q:p.pair};const now=ac.currentTime;for(const z of [p,p.pair].sort((u,v)=>v.t-u.t))if(z.undo&&now-z.t<.8){z.undo();z.undo=null}}
+  if(pinch&&pinch.a===p.a){p.a.d=clamp(pinch.d+Math.log2(Math.max(20,dist)/Math.max(20,p.d0))*.45,0,1);mix();guide()}});
+function up(e){const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerId);if(p.pair)p.pair.pair=null;if(pinch&&(pinch.p===p||pinch.q===p))pinch=null}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();if(phase!=='loop')return;const a=areaAt(e.clientX,e.clientY);if(!a)return;a.d=clamp(a.d-e.deltaY*.0012,0,1);mix();guide()},{passive:false});
+clearB.addEventListener('click',()=>{if(!ac)return;phase='first';raw=[];stage=0;for(const a of A){a.hits=[];a.gen=[];a.d=.5}clearB.hidden=true;mix();guide()});
 
 /* ---- drawing ---- */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-function glyph(t,r,a,ms){
-  const c=`rgba(${t.live?TINT[t.type]:INK},${a})`;ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=1.3;ctx.lineCap='round';
-  switch(t.type){
-    case 'pulse':{const L=seed.L,cur=ac?((Math.floor((ac.currentTime-loopT0)/stepDur)%L)+L)%L:-1;for(let i=0;i<L;i++){const an=i/L*Math.PI*2-Math.PI/2,h=seed.hits[i]!==undefined,on=i===cur;
-      ctx.globalAlpha=h?1:.28;ctx.beginPath();ctx.arc(Math.cos(an)*r*.66,Math.sin(an)*r*.66,(h?r*.085:r*.035)*(on?1.7:1)*(L>16?.75:1),0,7);ctx.fill()}ctx.globalAlpha=1;break}
-    case 'noise':for(let i=0;i<22;i++){const k=i*12.9898+Math.floor(ms/90)*(t.live?1:0)*7.13,x=(Math.sin(k)*43758.5453%1)*r*.62,y=(Math.sin(k*1.7)*24634.6345%1)*r*.62;ctx.fillRect(x,y,1.3,1.3)}break;
-    case 'sub':ctx.beginPath();for(let i=0;i<=24;i++){const x=(i/24-.5)*r*1.25,y=Math.sin(i/24*Math.PI*2+(t.live?ms/700:0))*r*.3;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();break;
-    case 'echo':for(let i=0;i<3;i++){ctx.globalAlpha=1-i*.3;ctx.beginPath();ctx.arc(-r*.3,0,r*(.25+i*.27),-.8,.8);ctx.stroke()}ctx.globalAlpha=1;break;
-    case 'grain':for(let i=0;i<6;i++){const h=r*(.18+((i*37)%5)*.09);ctx.beginPath();ctx.moveTo((i-2.5)*r*.2,-h);ctx.lineTo((i-2.5)*r*.2,h);ctx.stroke()}break;
-    case 'thud':ctx.beginPath();ctx.arc(0,0,r*.3*(1+t.flash*.35),0,7);ctx.fill();break;
-    case 'glass':ctx.beginPath();ctx.moveTo(0,-r*.55);ctx.lineTo(r*.36,0);ctx.lineTo(0,r*.55);ctx.lineTo(-r*.36,0);ctx.closePath();ctx.stroke();break;
-    case 'drift':{const cur=ORDER[colOf(t)].indexOf(Math.max(0,chordNow));for(let i=0;i<4;i++){ctx.globalAlpha=t.live&&i===cur?1:.35;ctx.beginPath();ctx.arc((i-1.5)*r*.34,0,r*.09,0,7);ctx.fill()}ctx.globalAlpha=1;break}
-    case 'dust':for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(Math.sin(i*5.1)*r*.5,Math.cos(i*3.3)*r*.5,i%3?1:1.8,0,7);ctx.fill()}break}}
-function drawTile(t,ms,top){
-  const c=cell,h=c/2,rh=c*.2,alphaBoard=phase==='morph'?clamp((ms-morphT)/420,0,1):1;
-  ctx.save();ctx.translate(t.x,t.y);if(top)ctx.scale(1.06,1.06);ctx.globalAlpha=alphaBoard;
-  rr(-h,-h,c,c,c*.17);ctx.fillStyle=top?'#141415':'#0c0c0d';ctx.fill();ctx.strokeStyle=`rgba(${INK},${t.live?.2:.08})`;ctx.lineWidth=1;ctx.stroke();
-  ctx.save();ctx.rotate(t.ang);ctx.lineCap='round';
-  for(let b=0;b<4;b++){if(!t.ports[b])continue;const eff=((b+t.rot)%4+4)%4,linked=t.link[eff],live=linked&&t.live;ctx.save();ctx.rotate(b*Math.PI/2);
-    ctx.lineWidth=live?1.8:1.3;ctx.setLineDash([]);ctx.strokeStyle=`rgba(${INK},${live?.5:linked?.4:.32})`;ctx.beginPath();ctx.moveTo(0,-rh);ctx.lineTo(0,-h+(linked?0:c*.07));ctx.stroke();
-    if(live){ctx.shadowColor=`rgba(${TINT[t.type]},.9)`;ctx.shadowBlur=9;ctx.strokeStyle=`rgba(${TINT[t.type]},.95)`;ctx.setLineDash([c*.05,c*.16]);ctx.lineDashOffset=REDUCE?0:ms/38;ctx.beginPath();ctx.moveTo(0,-rh);ctx.lineTo(0,-h);ctx.stroke();ctx.shadowBlur=0;ctx.setLineDash([])}
-    else if(!linked){ctx.beginPath();ctx.arc(0,-h+c*.045,c*.022,0,7);ctx.stroke()}
-    ctx.restore()}
-  ctx.restore();
-  ctx.beginPath();ctx.arc(0,0,rh,0,7);ctx.fillStyle=`rgba(${TINT[t.type]},${.03+t.flash*.2})`;ctx.fill();ctx.strokeStyle=`rgba(${t.live?TINT[t.type]:INK},${t.live?.75:.22})`;ctx.lineWidth=t.live?1.5:1;ctx.stroke();
-  if(t.flash>.02){ctx.beginPath();ctx.arc(0,0,rh+(1-t.flash)*c*.16,0,7);ctx.strokeStyle=`rgba(${TINT[t.type]},${t.flash*.5})`;ctx.lineWidth=1;ctx.stroke()}
-  glyph(t,rh,t.live?.95:.55,ms);
-  ctx.font=`300 ${Math.max(8.5,c*.082)}px Unbounded, system-ui, sans-serif`;ctx.textBaseline='top';ctx.textAlign='left';ctx.fillStyle=`rgba(${t.live?TINT[t.type]:INK},${t.live?.9:.5})`;
-  try{ctx.letterSpacing='0.08em'}catch(_){}ctx.fillText(t.type,-h+c*.1,-h+c*.09);
-  ctx.restore()}
+function drawArea(a,ms,al){
+  const on=a.hits.length>0&&nHit(a)>0,tint=TINT[a.k],m=Math.min(a.w,a.h),cx=a.x+a.w/2,cy=a.y+a.h/2+m*.03,R=m*.27*(.7+a.d*.6),nh=nHit(a),ng=nGen(a);
+  ctx.globalAlpha=al;rr(a.x,a.y,a.w,a.h,Math.min(26,m*.14));ctx.fillStyle=`rgba(${tint},${.035+a.flash*.05})`;ctx.fill();ctx.strokeStyle=`rgba(${on?tint:INK},${on?.3:.12})`;ctx.lineWidth=1;ctx.stroke();
+  ctx.font=`300 ${clamp(m*.075,10,15)}px Unbounded, system-ui, sans-serif`;ctx.textBaseline='top';ctx.textAlign='left';try{ctx.letterSpacing='0.08em'}catch(_){}
+  ctx.fillStyle=`rgba(${on?tint:INK},${on?.95:.55})`;ctx.fillText(a.k==='noise'?'pad':a.k,a.x+m*.09,a.y+m*.08);
+  if(a.k==='noise'){                                          // the pad: a cloud that opens, and the chords it walks through
+    const n=on?Math.round(26+a.d*90):14,k0=on&&!REDUCE?Math.floor(ms/110)*3.7:0;ctx.fillStyle=`rgba(${on?tint:INK},${on?.8:.3})`;
+    for(let i=0;i<n;i++){const k=i*12.9898+k0,r=Math.sqrt(Math.abs(Math.sin(k)*43758.5453%1))*(.55+a.d*.45),an=Math.sin(k*1.7)*24634.6345;ctx.fillRect(cx+Math.cos(an)*r*a.w*.41,cy+Math.sin(an)*r*Math.min(a.h*.3,a.w*.5),1.5,1.5)}
+    const nc=a.hits.length;for(let i=0;i<nc;i++){ctx.beginPath();ctx.arc(a.x+a.w-m*.12-(nc-1-i)*m*.09,a.y+m*.13,m*.022,0,7);ctx.fillStyle=`rgba(${tint},${i===chordNow?1:.35})`;ctx.fill()}
+    return}
+  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle=`rgba(${on?tint:INK},${on?.16:.1})`;ctx.lineWidth=1;ctx.stroke();
+  for(let i=0;i<L;i++){const an=i/L*Math.PI*2-Math.PI/2;ctx.beginPath();ctx.arc(cx+Math.cos(an)*R,cy+Math.sin(an)*R,i%4?1:1.6,0,7);ctx.fillStyle=`rgba(${INK},${i%4?.2:.34})`;ctx.fill()}
+  const pitched=a.k==='pulse'||a.k==='glass',at=(h)=>{const an=h.step/L*Math.PI*2-Math.PI/2,r=R+(pitched?((h.deg+(h.oct?3:0))-3)*R*.07:0);return[cx+Math.cos(an)*r,cy+Math.sin(an)*r]};
+  a.gen.forEach((h,i)=>{if(i>=ng)return;const p=at(h);h.f*=.88;ctx.beginPath();ctx.arc(p[0],p[1],m*.018+h.f*m*.02,0,7);ctx.strokeStyle=`rgba(${tint},${.75+h.f*.25})`;ctx.lineWidth=1.3;ctx.stroke()});
+  a.hits.forEach((h,i)=>{const p=at(h),live=i<nh;h.f*=.88;ctx.beginPath();ctx.arc(p[0],p[1],m*.026+h.f*m*.03,0,7);ctx.fillStyle=`rgba(${tint},${live?.95:.22})`;ctx.fill();
+    if(h.f>.05&&live){ctx.beginPath();ctx.arc(p[0],p[1],m*.03+(1-h.f)*m*.09,0,7);ctx.strokeStyle=`rgba(${tint},${h.f*.5})`;ctx.lineWidth=1;ctx.stroke()}});
+  if(phase==='loop'&&ac){const ph=(((ac.currentTime-loopT0)/stepDur)%L+L)%L/L,an=ph*Math.PI*2-Math.PI/2;ctx.beginPath();ctx.moveTo(cx+Math.cos(an)*R*.72,cy+Math.sin(an)*R*.72);ctx.lineTo(cx+Math.cos(an)*R*1.16,cy+Math.sin(an)*R*1.16);
+    ctx.strokeStyle=`rgba(${INK},${on?.7:.25})`;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.stroke()}}
 function frame(ms){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  if(phase==='tap'&&taps.length>=3&&ac){const iv=[];for(let i=1;i<taps.length;i++)iv.push(taps[i].t-taps[i-1].t);iv.sort((a,b)=>a-b);const wait=clamp(iv[Math.floor(iv.length/2)]*2.6,1.4,2.4);
-    if(ac.currentTime-taps[taps.length-1].t>(taps.length>=12?.6:wait))finishTaps()}
-  if(ac)while(fx.length&&fx[0].t<=ac.currentTime){const f=fx.shift(),t=tiles.find(x=>x.type===f.type);if(t)t.flash=Math.min(1.6,Math.max(t.flash,f.v))}
-  fx.sort((a,b)=>a.t-b.t);
-  if(tiles.length&&(phase==='play'||phase==='morph')){
-    if(solved){const k=clamp(1-(ms-doneT)/2600,0,1);if(k>0){ctx.strokeStyle=`rgba(${INK},${k*.35})`;ctx.lineWidth=1;rr(bx-gap-(1-k)*26,by-gap-(1-k)*26,S+2*gap+(1-k)*52,S+2*gap+(1-k)*52,cell*.22);ctx.stroke()}}
-    for(const t of tiles){t.flash*=.9;t.ang+=(t.rot*Math.PI/2-t.ang)*(REDUCE?1:.28);if(!(drag&&drag.t===t&&drag.moved)){const p=cellXY(t.cell);t.x+=(p[0]-t.x)*(REDUCE?1:.26);t.y+=(p[1]-t.y)*(REDUCE?1:.26)}}
-    if(drag&&drag.moved&&drag.over>=0&&drag.over!==drag.t.cell){const p=cellXY(drag.over);rr(p[0]-cell/2-3,p[1]-cell/2-3,cell+6,cell+6,cell*.19);ctx.strokeStyle=`rgba(${INK},.5)`;ctx.lineWidth=1;ctx.stroke()}
-    for(const t of tiles)if(!(drag&&drag.t===t&&drag.moved))drawTile(t,ms,false);
-    if(drag&&drag.moved)drawTile(drag.t,ms,true)}
-  /* the taps: a small constellation that folds into the pulse piece */
-  if(taps.length&&(phase==='tap'||phase==='morph')){const k=phase==='morph'?clamp((ms-morphT)/420,0,1):0,e=k*k*(3-2*k),src=tiles.length?tileOf('pulse'):null;
-    ctx.strokeStyle=`rgba(${INK},${.25*(1-e)})`;ctx.lineWidth=1;ctx.beginPath();
-    const pts=taps.map(p=>src?[p.x+(src.x-p.x)*e,p.y+(src.y-p.y)*e]:[p.x,p.y]);pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-    ctx.fillStyle=`rgba(${INK},${.9*(1-e*.9)})`;for(const p of pts){ctx.beginPath();ctx.arc(p[0],p[1],3.2*(1-e*.6),0,7);ctx.fill()}}
-  rings=rings.filter(r=>ms-r.t<900);for(const r of rings){const k=(ms-r.t)/900;ctx.beginPath();ctx.arc(r.x,r.y,8+k*70,0,7);ctx.strokeStyle=`rgba(${r.c},${(1-k)*.5})`;ctx.lineWidth=1;ctx.stroke()}
+  if(phase==='first'&&raw.length&&ac){const ts=raw.map(r=>r.t),iv=[];for(let i=1;i<ts.length;i++)iv.push(ts[i]-ts[i-1]);iv.sort((x,y)=>x-y);
+    const wait=raw.length>=12?.6:raw.length>=3?clamp(iv[Math.floor(iv.length/2)]*2.6,1.4,2.4):2.4;if(ac.currentTime-ts[ts.length-1]>wait)finish();else guide()}
+  if(ac){fx.sort((x,y)=>x.t-y.t);while(fx.length&&fx[0].t<=ac.currentTime){const f=fx.shift();if('f' in f.o)f.o.f=Math.max(f.o.f,f.v);else f.o.flash=Math.max(f.o.flash,f.v)}}
+  if(ready){const al=REDUCE?1:clamp((ms-bornT)/600,0,1);for(const a of A){a.flash*=.9;drawArea(a,ms,al)}ctx.globalAlpha=1}
+  rings=rings.filter(r=>ms-r.t<800);for(const r of rings){const k=(ms-r.t)/800;ctx.beginPath();ctx.arc(r.x,r.y,10+k*60,0,7);ctx.strokeStyle=`rgba(${r.c},${(1-k)*.55})`;ctx.lineWidth=1;ctx.stroke()}
   requestAnimationFrame(frame)}
-window.__st=()=>({phase,liveN,solved,bpm:seed&&seed.bpm,L:seed&&seed.L,hits:seed&&Object.keys(seed.hits).map(Number),tiles:tiles.map(t=>({type:t.type,cell:t.cell,rot:t.rot,live:t.live,ports:t.ports}))});
+window.__st=()=>({phase,L,bpm:15/stepDur,areas:A.map(a=>({k:a.k,d:+a.d.toFixed(2),hits:a.hits.map(h=>h.step),on:nHit(a),grown:nGen(a),gen:a.gen.length}))});
 resize();timer=setInterval(tick,25);requestAnimationFrame(frame);
 document.addEventListener('visibilitychange',()=>{if(ac&&!document.hidden&&ready)ac.resume()});
 </script>
