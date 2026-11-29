@@ -49,7 +49,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <canvas id="cv" aria-label="Drawing surface: each line you draw becomes a musical pattern"></canvas>
 <header class="top"><a href="../">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
 <div class="intro" id="intro"><small>Compose with me</small><h1>Draw<br>a line</h1><p>Your line becomes a pattern. Height is pitch, length is how many notes, a quick hand plays more of them. Low notes are large and slow, high ones small and quick; triangles move in threes. At first each line is on its own. At four lines the bass comes in, and little by little they all start to follow the harmony.</p><p class="no">No AI. Nothing here is generated: only rules and chance, shaped by my taste.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v21 · 29.11 12:30</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
+<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v21 · 29.11 12:40</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
 <script>
 /* Cells: the rules of the CELLULE engine in residuo (Generative.h), drawn by hand.
    A line = a cell: a short figure of scale degrees from an anchor note, with its own length and step. */
@@ -58,7 +58,7 @@ const SCALE=[0,2,4,5,7,9,11];                     // C major / A minor: the whol
 const STEP=[2,1,.5,2/3,.25];                      // beats per step: half, quarter, eighth, quarter triplet, sixteenth
 const BPM=52, BEAT=60/BPM, BARBEATS=4, BAR=BARBEATS*BEAT, EVOLVE_BARS=4, SWELL_IN=2, SWELL_OUT=3;
 const CALM_BARS=0, SLOW=[0,1,2,3,4];                   // the pace is already slow: a line starts at its own speed
-const T_IN=520,T_HOLD=700,T_OUT=600;   // reading the first line onto the staff
+const T_IN=560,T_HOLD=800,T_OUT=650;   // reading the first line onto the staff
 const BASS_AT=4, FOLLOW_BARS=10, PAD_AFTER=6, SUB_AFTER=12;      // the bass joins at four lines; the lines learn the harmony over ten bars; the pad comes six bars after the bass
 // the Sakamoto shelf of chord loops in residuo (ChordLoop.h). One is picked at every start and every clear.
 const PROGS=[
@@ -361,21 +361,26 @@ function end(){if(!cur)return;const pts=cur;cur=null;audio();unlock();
   const c=cellFromStroke(smooth(pts));if(drawn===0)c.intro=staffFor(c);cells.push(c);history.push(c.id);drawn++;intro.classList.add('gone');document.querySelector('.foot').classList.add('gone');ui();
   try{window.umami&&umami.track('Cell drawn',{cells:cells.filter(c=>!c.dying).length})}catch(_){}}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-function staffFor(c){                                        // a small, fine staff where the line was drawn; the line itself bends until it passes through its notes, so the drawing and the score are one thing
+/* engraved shapes for the staff: outlines from Bravura (Steinberg, SIL Open Font License 1.1); 250 units = one staff space */
+const GLY={clef:new Path2D('M376 -415C374 -427 376 -428 382 -434C490 -535 572 -662 572 -815C572 -902 548 -988 507 -1048C492 -1070 466 -1098 455 -1098C441 -1098 410 -1072 390 -1050C316 -968 292 -843 292 -739C292 -681 299 -616 306 -575C308 -563 309 -561 297 -551C153 -432 0 -289 0 -87C0 87 119 252 364 252C387 252 413 250 433 246C444 244 446 243 448 255C460 322 475 409 475 456C475 604 375 622 316 622C262 622 236 606 236 593C236 586 245 583 268 576C299 567 335 540 335 482C335 427 300 380 239 380C172 380 132 433 132 495C132 560 171 658 322 658C389 658 519 628 519 458C519 401 501 306 490 244C488 232 489 233 503 227C604 187 671 102 671 -11C671 -139 577 -252 430 -252C404 -252 404 -252 401 -270ZM470 -943C503 -943 530 -916 530 -861C530 -750 435 -660 356 -591C349 -585 345 -586 343 -599C339 -625 337 -659 337 -691C337 -847 409 -943 470 -943ZM361 -262C364 -243 364 -244 346 -238C258 -208 201 -129 201 -44C201 46 248 110 316 133C324 136 336 139 343 139C351 139 355 134 355 128C355 121 347 118 340 115C298 97 268 54 268 8C268 -49 307 -92 368 -109C384 -113 386 -112 388 -101L438 197C440 208 439 208 424 211C408 214 388 216 368 216C193 216 80 119 80 -20C80 -79 90 -158 173 -252C233 -319 279 -356 326 -394C336 -402 338 -401 340 -390ZM430 -103C428 -115 429 -118 441 -117C522 -110 589 -42 589 46C589 109 551 160 495 188C483 194 481 194 479 182Z'),black:new Path2D('M97 125C186 125 295 43 295 -42C295 -93 255 -125 198 -125C88 -125 0 -44 0 42C0 94 43 125 97 125Z'),half:new Path2D('M97 125C262 125 295 -9 295 -42C295 -93 254 -125 196 -125C47 -125 0 -10 0 42C0 95 42 125 97 125ZM75 87C54 87 42 76 35 64C32 58 29 51 29 44C29 -5 174 -84 221 -84C240 -84 251 -75 258 -63C261 -57 264 -51 264 -44C264 -1 123 87 75 87Z'),pp:new Path2D('M281 -274C250 -274 228 -264 210 -248C196 -236 193 -228 189 -228C184 -228 187 -235 178 -252C171 -264 156 -273 130 -273C71 -273 39 -231 8 -174C3 -165 1 -160 1 -155C1 -148 6 -144 12 -144C19 -144 23 -150 28 -159C57 -209 77 -235 95 -235C103 -235 106 -230 106 -223C106 -215 103 -205 100 -198L-23 107C-26 115 -28 117 -38 117H-69C-78 117 -82 121 -82 130C-82 138 -78 142 -70 142H123C132 142 136 138 136 129C136 121 132 117 124 117H84C78 117 75 117 75 114C75 113 76 110 77 107L122 -5C124 -10 126 -17 131 -17C136 -17 139 -7 155 1C169 8 182 10 199 10C295 10 373 -90 373 -185C373 -243 337 -274 281 -274ZM636 -274C605 -274 583 -264 565 -248C551 -236 548 -228 544 -228C539 -228 542 -235 533 -252C526 -264 511 -273 485 -273C437 -273 411 -247 389 -216C383 -207 381 -202 381 -197C381 -190 386 -187 392 -187C399 -187 403 -192 408 -199C408 -199 410 -203 412 -205C422 -218 435 -235 450 -235C458 -235 461 -230 461 -223C461 -215 458 -205 455 -198L332 107C329 115 327 117 317 117H286C277 117 273 121 273 130C273 138 277 142 285 142H478C487 142 491 138 491 129C491 121 487 117 479 117H439C433 117 430 117 430 114C430 113 431 110 432 107L477 -5C479 -10 481 -17 486 -17C491 -17 494 -7 510 1C524 8 537 10 554 10C650 10 728 -90 728 -185C728 -243 692 -274 636 -274ZM254 -237C271 -237 277 -222 277 -200C277 -151 224 -24 176 -24C159 -24 151 -35 151 -56C151 -77 159 -97 170 -125L190 -174C204 -208 230 -237 254 -237ZM609 -237C626 -237 632 -222 632 -200C632 -151 579 -24 531 -24C514 -24 506 -35 506 -56C506 -77 514 -97 525 -125L545 -174C559 -208 585 -237 609 -237Z')};
+function staffFor(c){                                        // the first line is written down as a real score: clef, repeat signs, engraved notes, and the drawn line becomes the slur over the phrase
   const sp=clamp(Math.min(W,H)*.021,10.5,18),ids=c.deg.filter(d=>d!==REST).map(d=>c.base+d),ctr=(Math.min(...ids)+Math.max(...ids))/2,par=((idxOfNote(71)%2)+2)%2;
   let mid=Math.round(ctr);if((((mid%2)+2)%2)!==par)mid+=ctr>=mid?1:-1;
-  let my=0;for(const v of c.y)my+=v;my/=c.len;const cy=clamp(my,padT+4*sp,H-padB-4*sp);
+  let my=0;for(const v of c.y)my+=v;my/=c.len;const cy=clamp(my,padT+6*sp,H-padB-7*sp);
   let lo=1e9,hi=-1e9;for(const p of c.pts){lo=Math.min(lo,p.x);hi=Math.max(hi,p.x)}
-  const x0=Math.max(8,lo-sp*3.5),x1=Math.min(W-8,hi+sp*3.5),pos=[],sy=[],land=[],t=performance.now();
-  for(let i=0;i<c.len;i++){const d=c.deg[i]===REST?0:c.deg[i];pos.push(c.base+d-mid);sy.push(cy-pos[i]*sp/2);land.push(t+300+i*120)}
-  let tot=0;const cum=c.dur.map(v=>{const o=tot;tot+=v;return o}),span=Math.max(1,tot-c.dur[c.len-1]),kt=[],ky=[];
-  for(let i=0;i<c.len;i++)if(c.deg[i]!==REST){const u=Math.min(1,cum[i]/span);if(kt.length&&u-kt[kt.length-1]<1e-4)continue;kt.push(u);ky.push(sy[i])}
-  const n=kt.length,tg=ky.map((_,i)=>n<2?0:i===0?(ky[1]-ky[0])/(kt[1]-kt[0]):i===n-1?(ky[n-1]-ky[n-2])/(kt[n-1]-kt[n-2]):(ky[i+1]-ky[i-1])/(kt[i+1]-kt[i-1]));
-  const curve=u=>{if(n<2||u<=kt[0])return ky[0];if(u>=kt[n-1])return ky[n-1];let i=0;while(i<n-2&&kt[i+1]<u)i++;const h=kt[i+1]-kt[i],s=(u-kt[i])/h,s2=s*s,s3=s2*s;
-    return(2*s3-3*s2+1)*ky[i]+(s3-2*s2+s)*h*tg[i]+(-2*s3+3*s2)*ky[i+1]+(s3-s2)*h*tg[i+1]};
+  const LEAD=8.2*sp,TAIL=5.6*sp,want=(c.len-1)*sp*3.4;let A=lo,B=hi;if(B-A<want){const m=(A+B)/2;A=m-want/2;B=m+want/2}
+  let x0=A-LEAD,x1=B+TAIL;if(x1-x0>W-20){x0=10;x1=W-10}else if(x0<10){x1+=10-x0;x0=10}else if(x1>W-10){x0-=x1-(W-10);x1=W-10}
+  A=x0+LEAD;B=x1-TAIL;
+  let tot=0;const cum=c.dur.map(v=>{const o=tot;tot+=v;return o}),span=Math.max(1,tot-c.dur[c.len-1]);
+  const pos=[],sx=[],sy=[],top=[],land=[],t=performance.now();
+  for(let i=0;i<c.len;i++){const d=c.deg[i]===REST?0:c.deg[i],ps=c.base+d-mid,y=cy-ps*sp/2;pos.push(ps);sy.push(y);sx.push(A+(B-A)*Math.min(1,cum[i]/span));      // spaced by their length, always left to right
+    top.push(c.deg[i]===REST?cy-sp:Math.min(ps<0?y-3.5*sp:y-sp*.5,cy-2*sp));land.push(t+340+i*130)}
+  // the slur: from the first note to the last, arched just enough to clear every head and stem
+  const n=c.len,xa=sx[0]+sp*.59,xb=sx[n-1]+sp*.59,ya=top[0]-sp*.75,yb=top[n-1]-sp*.75;let bulge=sp*1.3;
+  for(let i=1;i<n-1;i++){const u=(sx[i]+sp*.59-xa)/Math.max(1,xb-xa),sn=Math.sin(Math.PI*u);if(sn>.05)bulge=Math.max(bulge,(ya+(yb-ya)*u-(top[i]-sp*.75))/sn)}
   let Ln=0;const acc=[0];for(let j=1;j<c.pts.length;j++){Ln+=Math.hypot(c.pts[j].x-c.pts[j-1].x,c.pts[j].y-c.pts[j-1].y);acc.push(Ln)}
-  const ty=c.pts.map((_,j)=>curve(acc[j]/Math.max(1e-6,Ln)));
-  return{start:t,land,heard:new Array(c.len).fill(0),doneAt:0,sp,cy,x0,x1,sy,pos,ty,m:0,back:0}}
+  const tx=[],ty=[];for(let j=0;j<c.pts.length;j++){const u=acc[j]/Math.max(1e-6,Ln);tx.push(xa+(xb-xa)*u);ty.push(ya+(yb-ya)*u-bulge*Math.sin(Math.PI*u))}
+  return{start:t,land,heard:new Array(c.len).fill(0),doneAt:0,sp,cy,x0,x1,sx,sy,pos,tx,ty,m:0,back:0}}
 function smooth(p){if(p.length<3)return p;                       // even spacing, then three soft passes: the hand's tremor goes, the gesture stays
   let L=0;const acc=[0];for(let i=1;i<p.length;i++){L+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);acc.push(L)}
   const n=Math.max(8,Math.min(140,Math.round(L/9)));let o=[],k=1;
@@ -430,9 +435,15 @@ function frame(){
     if(!I.doneAt&&(I.heard.every(v=>v)||el>9000))I.doneAt=nowMs;
     I.back=I.doneAt?clamp((nowMs-I.doneAt-T_HOLD)/T_OUT,0,1):0;{const p=clamp(el/T_IN,0,1),q=I.back;I.m=p*p*(3-2*p)*(1-q*q*(3-2*q))}
     if(I.back>=1||c.dying){c.intro=null;continue}
-    {const gr=g.createLinearGradient(I.x0,0,I.x1,0),ink='236,233,228';gr.addColorStop(0,`rgba(${ink},0)`);gr.addColorStop(.1,`rgba(${ink},.5)`);gr.addColorStop(.9,`rgba(${ink},.5)`);gr.addColorStop(1,`rgba(${ink},0)`);
-      const xe=I.x0+(I.x1-I.x0)*clamp(el/520,0,1);g.strokeStyle=gr;g.lineWidth=.8;g.globalAlpha=I.m;          // five hairlines, written from the left, fading at both ends: no box
-      for(let k=-2;k<=2;k++){const y=Math.round(I.cy+k*I.sp)+.5;g.beginPath();g.moveTo(I.x0,y);g.lineTo(xe,y);g.stroke()}}
+    {const sp=I.sp,ink='#ece9e4',wr=clamp(el/620,0,1),xe=I.x0+(I.x1-I.x0)*wr,ap=t0=>{const v=clamp((el-t0)/260,0,1);return v*v*(3-2*v)},sc=sp/250;
+      g.strokeStyle=ink;g.fillStyle=ink;g.lineCap='butt';g.lineWidth=Math.max(.8,sp*.07);g.globalAlpha=.62*I.m;          // five lines, ruled from the left
+      for(let k=-2;k<=2;k++){const y=Math.round(I.cy+k*sp)+.5;g.beginPath();g.moveTo(I.x0,y);g.lineTo(xe,y);g.stroke()}
+      const gl=(p,x,y,al)=>{if(al<=0)return;g.globalAlpha=al;g.save();g.translate(x,y);g.scale(sc,sc);g.fill(p);g.restore()},top=I.cy-2*sp,bot=I.cy+2*sp;
+      gl(GLY.clef,I.x0+sp*.7,I.cy+sp,.92*I.m*ap(60));                                                           // the clef, on its line
+      const rep=(x,dir,al)=>{if(al<=0)return;g.globalAlpha=al;g.fillRect(dir>0?x:x-sp*.5,top,sp*.5,bot-top);g.fillRect(x+dir*sp*.87-sp*.08,top,sp*.16,bot-top);
+        for(const k of[-.5,.5]){g.beginPath();g.arc(x+dir*sp*1.5,I.cy+k*sp,sp*.2,0,6.283);g.fill()}};
+      rep(I.x0+sp*4.3,1,.9*I.m*ap(200));rep(I.x1,-1,.9*I.m*ap(600));                                            // it is a pattern: repeat signs at both ends
+      gl(GLY.pp,I.sx[0]-sp*.9,I.cy+sp*5,.8*I.m*ap(420));g.lineCap='round'}
   }
   g.save();g.beginPath();g.rect(0,0,W,H-padB);g.clip();          // nothing drawn by a line may enter the band of the shapes
   g.globalCompositeOperation='screen';
@@ -450,22 +461,23 @@ function frame(){
     if(c.high){g.globalAlpha=.4*a*(1-im);g.strokeStyle='#ece9e4';g.lineWidth=.8;for(let k=0;k<3;k++){const o=6+k*5;g.beginPath();g.moveTo(p1.x+10+o,p1.y-34-o*.4);g.lineTo(p1.x-26+o,p1.y+30-o*.4);g.stroke()}}
     // the line itself: a brush with a body, breathing slightly
     {let bp=c.pts,bw=(2.2+big*9)*(.75+.5*c.energy),wb=1.6*(.4+big);
-      if(c.intro){const I=c.intro;bp=c.pts.map((p,j)=>({x:p.x,y:p.y+(I.ty[j]-p.y)*im}));bw+=(2.6-bw)*im;wb*=1-im}      // while it is read, the line settles onto the staff and thins to a slur through its notes
-      brush(bp,bw,col,(.9-.3*im)*a,wb,c.id,tms)}
+      if(c.intro){const I=c.intro;bp=c.pts.map((p,j)=>({x:p.x+(I.tx[j]-p.x)*im,y:p.y+(I.ty[j]-p.y)*im}));bw+=(I.sp*.34-bw)*im;wb*=1-im}      // while it is read, the drawn line becomes the slur over its notes
+      brush(bp,bw,col,(.9-.05*im)*a,wb,c.id,tms)}
     // the notes: discs for even steps, triangles for triplets; low is large, high is small
     const r0=5+big*20, tri=c.code===3;
     for(let i=0;i<c.len;i++){
       const d=c.deg[i],f=c.flash[i],m=c.melt[i]=Math.max(0,(c.melt[i]||0)-.0025);let on=i<al,x=c.x[i],y=c.y[i];
-      if(c.intro){const I=c.intro,mix=I.m;on=true;y+=(I.sy[i]-y)*mix;                       // the note never leaves the line: it rides it down to its place on the staff
-        if(mix>.5){const sp=I.sp,ap=clamp((nowMs-I.land[i])/180,0,1),k=(mix-.5)*2*ap*ap*(3-2*ap),ps=I.pos[i],ink='#ece9e4',rx=sp*.64*(1+f*.18),ry=sp*.45*(1+f*.18);
-          g.globalCompositeOperation='source-over';g.strokeStyle=ink;g.lineWidth=.8;g.globalAlpha=.5*k*a;
-          for(let q=6;q<=Math.abs(ps);q+=2){const ly=Math.round(I.cy-Math.sign(ps)*q*sp/2)+.5;g.beginPath();g.moveTo(x-sp*1.15,ly);g.lineTo(x+sp*1.15,ly);g.stroke()}     // ledger lines
-          if(d===REST){g.globalAlpha=.6*k*a;g.fillStyle=ink;g.fillRect(x-sp*.5,I.cy-sp*.42,sp,sp*.42)}
-          else{const hollow=c.dur[i]>=2,lit=Math.min(1,f*1.7),up=ps<0,head=cs=>{g.save();g.translate(x,y);g.rotate(-.36);g.beginPath();g.ellipse(0,0,hollow?rx*.9:rx,hollow?ry*.82:ry,0,0,6.283);if(hollow){g.strokeStyle=cs;g.lineWidth=sp*.17;g.stroke()}else{g.fillStyle=cs;g.fill()}g.restore()};
-            g.globalAlpha=k*a;g.strokeStyle=ink;g.lineWidth=1.1;g.lineCap='butt';g.beginPath();if(up){g.moveTo(x+rx*.93,y-sp*.14);g.lineTo(x+rx*.93,y-sp*3.3)}else{g.moveTo(x-rx*.93,y+sp*.14);g.lineTo(x-rx*.93,y+sp*3.3)}g.stroke();g.lineCap='round';
-            head(ink);if(lit>.02){g.globalAlpha=lit*k*a;head(rgba(col,1))}                                // ivory ink; the note that sounds takes the colour of the line
-            if(f>.02){g.globalAlpha=.5*f*k*a;g.strokeStyle=rgba(col,1);g.lineWidth=1;g.beginPath();g.arc(x,y,sp*.9+(1-f)*sp*2.6,0,6.283);g.stroke()}}
-          g.globalCompositeOperation='screen';c.flash[i]=f*.91;continue}}
+      if(c.intro){const I=c.intro,mix=I.m,sp=I.sp;on=true;x+=(I.sx[i]+sp*.59-x)*mix;y+=(I.sy[i]-y)*mix;                       // each point travels to its place on the staff
+        if(mix>.5){const ap=clamp((nowMs-I.land[i])/200,0,1),k=(mix-.5)*2*ap*ap*(3-2*ap),ps=I.pos[i],ink='#ece9e4',xl=x-sp*.59,sc=sp/250;
+          g.globalCompositeOperation='source-over';g.strokeStyle=ink;g.fillStyle=ink;g.lineCap='butt';g.lineWidth=sp*.16;g.globalAlpha=.75*k*a;
+          for(let q=6;q<=Math.abs(ps);q+=2){const ly=I.cy-Math.sign(ps)*q*sp/2;g.beginPath();g.moveTo(xl-sp*.32,ly);g.lineTo(xl+sp*1.5,ly);g.stroke()}     // ledger lines
+          if(d===REST){g.globalAlpha=.6*k*a;g.fillRect(xl,I.cy-sp*.5,sp*1.18,sp*.5)}
+          else{const long=c.dur[i]>=2,up=ps<0,lit=Math.min(1,f*1.7),head=cs=>{g.fillStyle=cs;g.strokeStyle=cs;g.save();g.translate(xl,y);g.scale(sc,sc);g.fill(long?GLY.half:GLY.black);g.restore();
+              g.lineWidth=sp*.12;g.beginPath();if(up){g.moveTo(xl+sp*1.12,y-sp*.17);g.lineTo(xl+sp*1.12,y-sp*3.5)}else{g.moveTo(xl+sp*.06,y+sp*.17);g.lineTo(xl+sp*.06,y+sp*3.5)}g.stroke();
+              if(c.dur[i]===3){g.beginPath();g.arc(xl+sp*1.78,y-(ps%2===0?sp*.5:0),sp*.2,0,6.283);g.fill()}};                     // a dotted half
+            g.globalAlpha=k*a;head(ink);if(lit>.02){g.globalAlpha=lit*k*a;head(rgba(col,1))}                                // ivory ink; the note that sounds takes the colour of the line
+            if(f>.02){g.globalAlpha=.45*f*k*a;g.strokeStyle=rgba(col,1);g.lineWidth=1;g.beginPath();g.arc(x,y,sp*1.1+(1-f)*sp*2.4,0,6.283);g.stroke()}}
+          g.lineCap='round';g.globalCompositeOperation='screen';c.flash[i]=f*.91;continue}}
       const r=r0*(i===0?1.25:.7+.3*c.accent[i])*(c.dur[i]>=2?1.25:.9)*(1+f*.35), c2=PAL[(c.slot+1+(i%3))%PAL.length];
       const shape=(rr)=>{g.beginPath();if(tri){for(let k=0;k<3;k++){const t=-Math.PI/2+k*2.094+ang;g[k?'lineTo':'moveTo'](x+Math.cos(t)*rr*1.25,y+Math.sin(t)*rr*1.25)}g.closePath()}else g.arc(x,y,rr,0,6.283)};
       if(d===REST){g.globalAlpha=(on?.6:.25)*a;g.strokeStyle='#ece9e4';g.lineWidth=1.1;shape(r*.5);g.stroke();continue}
