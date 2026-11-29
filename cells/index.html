@@ -49,7 +49,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <canvas id="cv" aria-label="Drawing surface: each line you draw becomes a musical pattern"></canvas>
 <header class="top"><a href="../" id="home">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
 <div class="intro" id="intro"><small>Compose with me</small><h1>Draw<br>a line</h1><p>Your line becomes a pattern. Height is pitch, length is how many notes, a quick hand plays more of them. Low notes are large and slow, high ones small and quick; triangles move in threes. At first each line is on its own. At four lines the bass comes in, and little by little they all start to follow the harmony.</p><p class="no">No AI. Nothing here is generated: only rules and chance, shaped by my taste.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v28 · 29.11 16:00</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
+<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v29 · 30.11 00:05</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
 <script>
 /* Cells: the rules of the CELLULE engine in residuo (Generative.h), drawn by hand.
    A line = a cell: a short figure of scale degrees from an anchor note, with its own length and step. */
@@ -137,25 +137,31 @@ const metrics=c=>{let n=0,mv=0,prev=REST,first=REST,last=REST,r=0;for(let i=0;i<
 /* Motifs that always work. The drawing chooses one by its shape (rising, falling, arch, valley, wave, level) and by how tall it is.
    The first line is the melody: mostly steps, a leap is answered by steps the other way, the peak and the last note are long, it ends at rest.
    The others accompany, with the figures of the cells engine in residuo: Glass arpeggios, Monk's neighbour note, scale fragments, broken thirds, Reich's wave, a pulsing bass. */
-// the melody: every shape has several motifs, all singable, all ending on a long note. Which one is decided by the drawing itself
-// (where its highest point falls, how long it is, where it starts), and never one of the last two that were heard.
-const MELU={flat:[[[0,1,0],[2,1,3]],[[0,0,1,0],[1,1,1,3]],[[0,-1,0],[2,1,3]],[[0,1,0,-1,0],[1,1,1,1,3]]],
- riseS:[[[0,1,2],[2,1,3]],[[0,0,1,2],[1,1,1,3]],[[0,2,1,2],[1,1,1,3]]],
- riseM:[[[0,1,2,4],[1,1,1,3]],[[0,2,4],[2,1,3]],[[0,2,3,4],[1,2,1,3]],[[0,1,3,2,4],[1,1,1,1,3]]],
- riseL:[[[0,2,4,5,4],[1,1,1,1,3]],[[0,2,4,7],[1,1,2,3]],[[0,4,2,5,4],[1,1,1,1,3]],[[0,2,4,6,7],[1,1,1,1,3]]],
- archS:[[[0,1,2,1],[1,1,2,3]],[[0,2,1,0],[1,2,1,3]],[[0,1,2,1,0],[1,1,1,1,3]]],
- archM:[[[0,2,3,2,0],[1,1,2,1,3]],[[0,2,4,2],[1,1,2,3]],[[0,1,3,2,0],[1,1,2,1,3]],[[0,3,2,1],[1,2,1,3]]],
- archL:[[[0,4,3,2,0],[1,2,1,1,3]],[[0,2,4,5,4,2],[1,1,1,2,1,3]],[[0,4,5,4,2],[1,1,2,1,3]],[[0,2,5,4,2,0],[1,1,2,1,1,3]]],
- waveU:[[[0,2,1,3,2],[1,1,1,1,3]],[[0,2,0,3,2],[1,1,1,1,3]],[[0,1,0,2,1],[1,1,1,1,3]],[[0,2,1,4,2],[1,2,1,1,3]]],
- longU:[[[0,2,1,3,2,4],[1,1,1,1,1,3]],[[0,1,0,2,1,3,2],[1,1,1,1,1,1,3]],[[0,2,1,3,2,4,2],[1,1,1,1,2,1,3]],[[0,3,2,4,2,5,4],[1,1,1,1,1,1,3]]]},
- MIR=v=>v.map(m=>[m[0].map(d=>-d||0),m[1]]),
- MEL={...MELU,fallS:MIR(MELU.riseS),fallM:MIR(MELU.riseM),fallL:MIR(MELU.riseL),valS:MIR(MELU.archS),valM:MIR(MELU.archM),valL:MIR(MELU.archL),waveD:MIR(MELU.waveU),longD:MIR(MELU.longU)};
-let melRecent=[];try{melRecent=JSON.parse(localStorage.getItem('cells.mel')||'[]')}catch(_){}
-function pickMel(shape,pts,L,unit,want){const V=MEL[shape],n=V.length;let top=0;for(let i=1;i<pts.length;i++)if(pts[i].y<pts[top].y)top=i;
-  let v=(Math.min(2,Math.floor(top/pts.length*3))+Math.floor(L/unit)*2+want)%n;v=((v%n)+n)%n;
-  for(let t=0;t<n&&melRecent.includes(shape+v);t++)v=(v+1)%n;
-  melRecent=[...melRecent.filter(k=>k!==shape+v),shape+v].slice(-2);try{localStorage.setItem('cells.mel',JSON.stringify(melRecent))}catch(_){}
-  return V[v]}
+// the melody is not chosen from a list: it is read off the line itself.
+// Where the line turns (its peaks and valleys), where it starts and where it ends, there is a note; a long line gets a few more between them.
+// How high each of those points is, against the first, is the note: the height of the drawing is divided into steps of the scale.
+// How far apart they are along the line is how long they last. So the score that appears is the drawing, put on five lines.
+function readLine(pts,acc,L,unit){
+  const N=pts.length,prom=Math.max(9,unit*.16),ext=[];let trend=0,e=0;
+  for(let i=1;i<N;i++){const y=pts[i].y;
+    if(trend===0){if(Math.abs(y-pts[0].y)>prom){trend=Math.sign(y-pts[0].y);e=i}}
+    else if(trend>0){if(y>pts[e].y)e=i;else if(pts[e].y-y>prom){ext.push(e);trend=-1;e=i}}
+    else{if(y<pts[e].y)e=i;else if(y-pts[e].y>prom){ext.push(e);trend=1;e=i}}}
+  const at=tL=>{let k=1;while(k<acc.length-1&&acc[k]<tL)k++;const a=pts[k-1],b=pts[k],f=clamp((tL-acc[k-1])/Math.max(1e-6,acc[k]-acc[k-1]),0,1);return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}};
+  let arcs=[0];for(const k of ext)if(acc[k]-arcs[arcs.length-1]>unit*.3&&L-acc[k]>unit*.3)arcs.push(acc[k]);arcs.push(L);
+  const want=clamp(Math.round(L/(unit*2.4))+2,3,6);
+  while(arcs.length<want){let b=0;for(let i=1;i<arcs.length-1;i++)if(arcs[i+1]-arcs[i]>arcs[b+1]-arcs[b])b=i;arcs.splice(b+1,0,(arcs[b]+arcs[b+1])/2)}
+  while(arcs.length>7){let b=1,bv=1e9;for(let i=1;i<arcs.length-1;i++){const v=Math.abs(at(arcs[i]).y-(at(arcs[i-1]).y+at(arcs[i+1]).y)/2);if(v<bv){bv=v;b=i}}arcs.splice(b,1)}
+  const P=arcs.map(at);let yl=1e9,yh=-1e9;for(const p of pts){yl=Math.min(yl,p.y);yh=Math.max(yh,p.y)}
+  const amp=Math.max(1,yh-yl),stepPx=Math.max(unit*.2,H*.03);                                           // this much height of drawing is one step of the scale
+  let R=clamp(Math.round(amp/stepPx),0,8);if(amp<prom*.9)R=Math.min(R,1);                                    // how many steps the drawing spans: at most a ninth
+  const sp=clamp(R>0?2*amp/R:stepPx*1.4,12,stepPx*1.7);                                                     // the staff is ruled to the drawing, so the line and its notes agree
+  const hpx=R>0?amp/R:1e9,deg=P.map(p=>Math.round((P[0].y-p.y)/hpx));
+  for(let i=1;i<deg.length;i++)deg[i]=clamp(deg[i],deg[i-1]-4,deg[i-1]+4);                                   // it must be singable: no leap wider than a fifth
+  if(deg.every(d=>d===deg[0])&&deg.length>=3)deg[1]=deg[0]+1;                                                // a flat line still breathes: one neighbour note
+  let mean=0;for(let i=0;i<arcs.length-1;i++)mean+=arcs[i+1]-arcs[i];mean/=arcs.length-1;
+  const dur=arcs.map((a,i)=>i===arcs.length-1?3:(arcs[i+1]-a>mean*1.3?2:1));                                 // a longer stretch of line is a longer note; the last one rings
+  return{deg,dur,P,arcs,sp,k:R>0?(R*sp/2)/amp:Math.min(1,sp*.4/amp)}}
 const R_=REST,ACC={flat:[0,1,0,R_],
  riseS:[0,1,2,R_],riseM:[0,2,4,2],riseL:[0,4,7,4],fallS:[0,-1,-2,R_],fallM:[0,-2,-4,-2],fallL:[0,-3,-7,-3],
  archS:[0,2,4,2],archM:[0,2,4,2],archL:[0,4,7,4],valS:[0,-2,-4,-2],valM:[0,-2,-4,-2],valL:[0,-3,-7,-3],
@@ -192,7 +198,8 @@ function cellFromStroke(pts){
   if(melody)w0=Math.min(w0,idxOfNote(74)+lift);else if(salt<3)while(noteOfIdx(w0)>=72)w0-=7;      // the fences: wherever the hand goes, the melody stays in the middle of the piano and the first two companions stay under it
   const want=w0,low=!melody&&noteOfIdx(want)<55,shape=shapeOf(pts,acc,L,unit);
   let deg,dur;
-  if(melody){const m=pickMel(shape,pts,L,unit,want);deg=m[0].slice();dur=m[1].slice()}
+  let read=null;
+  if(melody){read=readLine(pts,acc,L,unit);deg=read.deg;dur=read.dur}
   else if(low){deg=(shape==='flat'?ACC_LOW.flat:/^(rise|arch|waveU|longU)/.test(shape)?ACC_LOW.up:ACC_LOW.down).slice();dur=deg.map(()=>1)}
   else{deg=ACC[shape].slice();
     if(others.some(o=>o.fig===shape&&!o.melody))deg=ACC_ALT[salt%ACC_ALT.length].slice();      // two lines never play the same figure: the second takes a pedal with a voice
@@ -203,7 +210,8 @@ function cellFromStroke(pts){
   // the notes sit along the line in time: a long note takes more of it
   let tot=0;const cum=deg.map((d,i)=>{const v=tot;tot+=dur[i];return v}),span=Math.max(1,tot-dur[dur.length-1]);
   let top=0;for(let i=1;i<deg.length;i++)if(deg[i]!==REST&&deg[i]>deg[top])top=i;
-  for(let i=0;i<deg.length;i++){const p=at(L*Math.min(1,cum[i]/span));c.x.push(p.x);c.y.push(p.y);c.accent.push(i===0?1:(i===top?.95:(melody?.8:.68)))}
+  if(read){c.sp=read.sp;c.kv=read.k;c.arcs=read.arcs}
+  for(let i=0;i<deg.length;i++){const p=read?read.P[i]:at(L*Math.min(1,cum[i]/span));c.x.push(p.x);c.y.push(p.y);c.accent.push(i===0?1:(i===top?.95:(melody?.8:.68)))}
   // the pace: the melody in quarters; under it halves at the bottom, quarters in the middle, eighths at the top
   // the fences on pace: it all begins broad. The melody in quarters; the first companion always in halves, the second in halves or quarters;
   // only from the fourth line may one line (drawn high) move in eighths, and only the fifth in triplets
@@ -407,34 +415,31 @@ function end(){if(!cur)return;const pts=cur;cur=null;audio();unlock();
   const c=cellFromStroke(smooth(pts));if(drawn===0)c.intro=staffFor(c);cells.push(c);history.push(c.id);drawn++;intro.classList.add('gone');document.querySelector('.foot').classList.add('gone');ui();
   try{window.umami&&umami.track('Cell drawn',{cells:cells.filter(c=>!c.dying).length})}catch(_){}}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-function staffFor(c){                                        // the first line is written down by hand: five ruled hairlines that are never quite straight, notes as dabs of paint, and the drawn line stays over them as the phrase
-  const sp=clamp(Math.min(W,H)*.024,11,20),ids=c.deg.filter(d=>d!==REST).map(d=>c.base+d),ctr=(Math.min(...ids)+Math.max(...ids))/2,par=((idxOfNote(71)%2)+2)%2,rnd=rngOf(c.id*7919+c.base*31+5),j=a=>(rnd()-.5)*2*a;
+function staffFor(c){                                        // the staff comes to the line, not the line to a staff: five ruled hairlines appear behind the drawing, where it is, and its turning points are the notes
+  const sp=c.sp,ids=c.deg.filter(d=>d!==REST).map(d=>c.base+d),ctr=(Math.min(...ids)+Math.max(...ids))/2,par=((idxOfNote(71)%2)+2)%2,rnd=rngOf(c.id*7919+c.base*31+5),j=a=>(rnd()-.5)*2*a;
   let mid=Math.round(ctr);if((((mid%2)+2)%2)!==par)mid+=ctr>=mid?1:-1;
-  let my=0;for(const v of c.y)my+=v;my/=c.len;const cy=clamp(my,padT+10*sp,H-padB-6*sp);
-  let lo=1e9,hi=-1e9;for(const p of c.pts){lo=Math.min(lo,p.x);hi=Math.max(hi,p.x)}
-  const LEAD=2.6*sp,TAIL=3.6*sp,want=(c.len-1)*sp*3.2;let A=lo,B=hi;if(B-A<want){const m=(A+B)/2;A=m-want/2;B=m+want/2}
-  let x0=A-LEAD,x1=B+TAIL;if(x1-x0>W-28){x0=14;x1=W-14}else if(x0<14){x1+=14-x0;x0=14}else if(x1>W-14){x0-=x1-(W-14);x1=W-14}
-  A=x0+LEAD;B=x1-TAIL;
-  const p0=c.pts[0],p1=c.pts[c.pts.length-1],th=clamp(Math.atan2(p1.y-p0.y,Math.abs(p1.x-p0.x)+1)*.45,-.085,.085)+j(.012),cx=(x0+x1)/2,cs=Math.cos(th),sn=Math.sin(th),
-    R=(x,y)=>({x:cx+(x-cx)*cs-(y-cy)*sn,y:cy+(x-cx)*sn+(y-cy)*cs});                        // the whole staff leans a little the way the hand went
-  const lines=[];for(let k=-2;k<=2;k++){const yo=k*sp+j(sp*.07),xa=x0+j(sp*1.1),xb=x1+j(sp*1.4),ph=rnd()*6.28,am=sp*(.05+rnd()*.07),pts=[];
-    for(let q=0;q<=28;q++){const u=q/28;pts.push(R(xa+(xb-xa)*u,cy+yo+Math.sin(ph+u*(3+k*.4))*am+Math.sin(ph*2+u*9)*am*.35))}
+  let lo=1e9,hi=-1e9,yl=1e9,yh=-1e9;for(const p of c.pts){lo=Math.min(lo,p.x);hi=Math.max(hi,p.x);yl=Math.min(yl,p.y);yh=Math.max(yh,p.y)}
+  const yc=(yl+yh)/2,sq=y=>yc+(y-yc)*c.kv,y0=sq(c.y[0]);                 // only if the drawing is taller than a staff can hold is it pressed down a little; its shape and its place stay
+  const pos=c.deg.map(d=>c.base+(d===REST?0:d)-mid);let cy=y0+pos[0]*sp/2;
+  const dy=clamp(cy,padT+4.5*sp,H-padB-4.5*sp)-cy;cy+=dy;
+  const x0=Math.max(12,lo-sp*2.4),x1=Math.min(W-12,hi+Math.min(sp*3.4,90)),R=(x,y)=>({x,y});
+  const lines=[];for(let k=-2;k<=2;k++){const yo=k*sp+j(sp*.04),xa=x0+j(sp*.9),xb=x1+j(sp*1.1),ph=rnd()*6.28,am=sp*(.03+rnd()*.05),pts=[];
+    for(let q=0;q<=28;q++){const u=q/28;pts.push({x:xa+(xb-xa)*u,y:cy+yo+Math.sin(ph+u*(3+k*.4))*am+Math.sin(ph*2+u*9)*am*.35})}
     lines.push({pts,w:1.1+rnd()*.9,al:.42+rnd()*.26,seed:ph})}
-  let tot=0;const cum=c.dur.map(v=>{const o=tot;tot+=v;return o}),span=Math.max(1,tot-c.dur[c.len-1]);
-  const pos=[],lx=[],ly=[],top=[],land=[],sx=[],sy=[],ink=[],t=performance.now();
-  for(let i=0;i<c.len;i++){const d=c.deg[i]===REST?0:c.deg[i],ps=c.base+d-mid,y=cy-ps*sp/2+j(sp*.07),x=A+(B-A)*Math.min(1,cum[i]/span)+(i?j(sp*.3):0),up=ps<0,lg=c.dur[i]>=2,
-      sz=sp*(lg?(c.dur[i]>=3?.74:.68):.58)*(1+j(.07)),rot=-.36+j(.24),rs=[];for(let q=0;q<10;q++)rs.push(1+j(.13));
-    const sl=sp*(3.1+j(.5)),tilt=j(.07),bx=x+(up?sz*.86:-sz*.86),by=y+(up?-sp*.12:sp*.12),a0=R(bx,by),a1=R(bx+Math.sin(tilt)*sl*(up?1:-1),by+(up?-sl:sl)*Math.cos(tilt)),
-      led=[];for(let q=6;q<=Math.abs(ps);q+=2){const yy=cy-Math.sign(ps)*q*sp/2+j(sp*.05);led.push([R(x-sz*1.7+j(2),yy+j(1)),R(x+sz*1.7+j(2),yy+j(1))])}
-    const P=R(x,y);pos.push(ps);lx.push(x);ly.push(y);sx.push(P.x);sy.push(P.y);top.push(Math.min(up?y-sl:y-sz,cy-2*sp));land.push(t+320+i*140);
-    ink.push({sz,rot:rot+th,rs,a0,a1,led,lg,gap:.5+rnd()*.5,ga:rnd()*6.28,dot:c.dur[i]===3?R(x+sz*1.9+j(1.5),y-(ps%2===0?sp*.45:0)+j(1.5)):null,w:1.2+rnd()*.6})}
-  // the drawing is not redrawn: it stays what the hand made, only smaller, resting just over the notes like the phrase it is
-  let yl=1e9,yh=-1e9;for(const p of c.pts){yl=Math.min(yl,p.y);yh=Math.max(yh,p.y)}
-  const amp=Math.max(1,yh-yl),hT=Math.min(amp,4.6*sp),wd=Math.max(1,hi-lo),xa=lx[0]-sp*.4,xb=lx[c.len-1]+sp*.9,rev=p1.x<p0.x,floor=Math.min(...top)-sp*.8;
-  const tx=[],ty=[];for(const p of c.pts){const u=(p.x-lo)/wd,P=R(xa+(xb-xa)*(rev?1-u:u),floor-(yh-p.y)/amp*hT);tx.push(P.x);ty.push(P.y)}
-  const ex=x1-sp*.9,end=[];for(let q=0;q<=8;q++){const u=q/8;end.push(R(ex+Math.sin(u*3)*sp*.1+j(.6),cy-2.25*sp+u*4.5*sp))}
-  const dots=[R(ex-sp*.85+j(1.5),cy-sp*.5+j(1.5)),R(ex-sp*.8+j(1.5),cy+sp*.5+j(1.5))];
-  return{start:t,land,heard:new Array(c.len).fill(0),doneAt:0,sp,cy,sx,sy,pos,tx,ty,lines,ink,end,dots,m:0,back:0}}
+  const land=[],sx=[],sy=[],ink=[],err=[],t=performance.now();
+  for(let i=0;i<c.len;i++){const ps=pos[i],y=cy-ps*sp/2,x=c.x[i],up=ps<0,lg=c.dur[i]>=2,
+      sz=Math.min(sp*.54,11)*(lg?(c.dur[i]>=3?1.3:1.18):1)*(1+j(.07)),rot=-.36+j(.24),rs=[];for(let q=0;q<10;q++)rs.push(1+j(.13));
+    const sl=Math.min(sp*3.1,64)*(1+j(.14)),tilt=j(.07),bx=x+(up?sz*.86:-sz*.86),by=y+(up?-sz*.2:sz*.2),a0={x:bx,y:by},a1={x:bx+Math.sin(tilt)*sl*(up?1:-1),y:by+(up?-sl:sl)*Math.cos(tilt)},
+      led=[];for(let q=6;q<=Math.abs(ps);q+=2){const yy=cy-Math.sign(ps)*q*sp/2+j(sp*.05);led.push([{x:x-sz*1.7+j(2),y:yy+j(1)},{x:x+sz*1.7+j(2),y:yy+j(1)}])}
+    sx.push(x);sy.push(y);err.push(y-(sq(c.y[i])+dy));land.push(t+320+i*140);
+    ink.push({sz,rot,rs,a0,a1,led,lg,gap:.5+rnd()*.5,ga:rnd()*6.28,dot:c.dur[i]===3?{x:x+sz*1.9+j(1.5),y:y-(ps%2===0?sp*.45:0)+j(1.5)}:null,w:1.2+rnd()*.6})}
+  // the line passes exactly through its notes: between two of them the small rounding is shared out along the line
+  let Ln=0;const acc=[0];for(let q=1;q<c.pts.length;q++){Ln+=Math.hypot(c.pts[q].x-c.pts[q-1].x,c.pts[q].y-c.pts[q-1].y);acc.push(Ln)}
+  const A=c.arcs,eAt=a=>{let i=0;while(i<A.length-2&&A[i+1]<a)i++;const u=clamp((a-A[i])/Math.max(1e-6,A[i+1]-A[i]),0,1),w=u*u*(3-2*u);return err[i]+(err[i+1]-err[i])*w};
+  const tx=c.pts.map(p=>p.x),ty=c.pts.map((p,q)=>sq(p.y)+dy+eAt(acc[q]));
+  const ex=x1-Math.min(sp*.9,22),end=[];for(let q=0;q<=8;q++){const u=q/8;end.push({x:ex+Math.sin(u*3)*sp*.1+j(.6),y:cy-2.25*sp+u*4.5*sp})}
+  const dots=[{x:ex-Math.min(sp*.85,18)+j(1.5),y:cy-sp*.5+j(1.5)},{x:ex-Math.min(sp*.8,17)+j(1.5),y:cy+sp*.5+j(1.5)}];
+  return{start:t,land,heard:new Array(c.len).fill(0),doneAt:0,sp,cy,sx,sy,pos,tx,ty,lines,ink,end,dots,endOk:x1-hi>=sp*2.3,m:0,back:0}}
 function smooth(p){if(p.length<3)return p;                       // even spacing, then three soft passes: the hand's tremor goes, the gesture stays
   let L=0;const acc=[0];for(let i=1;i<p.length;i++){L+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);acc.push(L)}
   const n=Math.max(8,Math.min(140,Math.round(L/9)));let o=[],k=1;
@@ -491,7 +496,7 @@ function frame(){
     if(I.back>=1||c.dying){c.intro=null;continue}
     {const IV=PAL[5],sp=I.sp;                                                                                    // the staff, ruled by hand from the left, one line a little after the other; it keeps breathing
       I.lines.forEach((ln,k)=>{const wr=clamp((el-k*55)/560,0,1),nn=Math.max(2,Math.ceil(ln.pts.length*wr*wr*(3-2*wr)));if(wr>0)brush(ln.pts.slice(0,nn),ln.w,IV,ln.al*I.m,.55,ln.seed,tms)});
-      const ae=clamp((el-650)/300,0,1)*I.m;if(ae>0){brush(I.end,sp*.15,IV,.6*ae,.4,3,tms);g.fillStyle=rgba(IV,1);g.globalAlpha=.7*ae;for(const d of I.dots){g.beginPath();g.arc(d.x,d.y,sp*.17,0,6.283);g.fill()}}}     // it comes round again: a stroke and two dots
+      const ae=I.endOk?clamp((el-650)/300,0,1)*I.m:0;if(ae>0){brush(I.end,sp*.15,IV,.6*ae,.4,3,tms);g.fillStyle=rgba(IV,1);g.globalAlpha=.7*ae;for(const d of I.dots){g.beginPath();g.arc(d.x,d.y,Math.min(sp*.17,4),0,6.283);g.fill()}}}     // it comes round again: a stroke and two dots
   }
   g.save();g.beginPath();g.rect(0,0,W,H-padB);g.clip();          // nothing drawn by a line may enter the band of the shapes
   g.globalCompositeOperation='screen';
@@ -522,11 +527,11 @@ function frame(){
           if(d===REST){g.globalAlpha=.5*k*a;g.lineWidth=1.4;g.beginPath();g.moveTo(x-sp*.5,y-sp*.4);g.lineTo(x+sp*.4,y+sp*.4);g.stroke()}
           else{g.globalAlpha=.78*k*a;g.lineWidth=K.w;g.beginPath();g.moveTo(K.a0.x+ox,K.a0.y+oy);g.lineTo(K.a1.x+ox,K.a1.y+oy);g.stroke();                       // the stem, a quick stroke
             g.save();g.translate(x,y);g.rotate(K.rot);g.globalAlpha=k*a;
-            if(K.lg){g.strokeStyle=rgba(cl,1);g.lineWidth=sp*.2*gr;g.beginPath();g.ellipse(0,0,K.sz*gr,K.sz*.7*gr,0,K.ga,K.ga+6.283-K.gap);g.stroke()}                 // a long note: a ring the brush did not quite close
+            if(K.lg){g.strokeStyle=rgba(cl,1);g.lineWidth=Math.min(sp*.2,4.5)*gr;g.beginPath();g.ellipse(0,0,K.sz*gr,K.sz*.7*gr,0,K.ga,K.ga+6.283-K.gap);g.stroke()}                 // a long note: a ring the brush did not quite close
             else{g.fillStyle=rgba(cl,1);g.beginPath();for(let q=0;q<=10;q++){const a1=q/10*6.283,a2=(q+.5)/10*6.283,r1=K.rs[q%10]*gr,r2=(K.rs[q%10]+K.rs[(q+1)%10])/2*gr,px=Math.cos(a1)*K.sz*r1,py=Math.sin(a1)*K.sz*.72*r1,mx=Math.cos(a2)*K.sz*r2,my=Math.sin(a2)*K.sz*.72*r2;if(q===0)g.moveTo(mx,my);else g.quadraticCurveTo(px,py,mx,my)}g.closePath();g.fill()}   // a short note: a dab
             g.restore();
-            if(K.dot){g.globalAlpha=.9*k*a;g.fillStyle=rgba(cl,1);g.beginPath();g.arc(K.dot.x+ox,K.dot.y+oy,sp*.17,0,6.283);g.fill()}
-            if(f>.02){g.globalAlpha=.5*f*k*a;g.strokeStyle=ivory;g.lineWidth=1;g.beginPath();g.arc(x,y,sp*1.1+(1-f)*sp*2.6,0,6.283);g.stroke()}}
+            if(K.dot){g.globalAlpha=.9*k*a;g.fillStyle=rgba(cl,1);g.beginPath();g.arc(K.dot.x+ox,K.dot.y+oy,Math.min(sp*.17,3.6),0,6.283);g.fill()}
+            if(f>.02){g.globalAlpha=.5*f*k*a;g.strokeStyle=ivory;g.lineWidth=1;g.beginPath();g.arc(x,y,14+(1-f)*34,0,6.283);g.stroke()}}
           g.globalCompositeOperation='screen';c.flash[i]=f*.91;continue}}
       const r=r0*(i===0?1.25:.7+.3*c.accent[i])*(c.dur[i]>=2?1.25:.9)*(1+f*.35), c2=PAL[(c.slot+1+(i%3))%PAL.length];
       const shape=(rr)=>{g.beginPath();if(tri){for(let k=0;k<3;k++){const t=-Math.PI/2+k*2.094+ang;g[k?'lineTo':'moveTo'](x+Math.cos(t)*rr*1.25,y+Math.sin(t)*rr*1.25)}g.closePath()}else g.arc(x,y,rr,0,6.283)};
