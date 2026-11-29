@@ -49,7 +49,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <canvas id="cv" aria-label="Drawing surface: each line you draw becomes a musical pattern"></canvas>
 <header class="top"><a href="../">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
 <div class="intro" id="intro"><small>Compose with me</small><h1>Draw<br>a line</h1><p>Your line becomes a pattern. Height is pitch, length is how many notes, a quick hand plays more of them. Low notes are large and slow, high ones small and quick; triangles move in threes. At first each line is on its own. At four lines the bass comes in, and little by little they all start to follow the harmony.</p><p class="no">No AI. Nothing here is generated: only rules and chance, shaped by my taste.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v21 · 29.11 12:33</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
+<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v22 · 29.11 12:48</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
 <script>
 /* Cells: the rules of the CELLULE engine in residuo (Generative.h), drawn by hand.
    A line = a cell: a short figure of scale degrees from an anchor note, with its own length and step. */
@@ -57,7 +57,7 @@ const REST=-999, MAXCELLS=6, MAXLEN=9;
 const SCALE=[0,2,4,5,7,9,11];                     // C major / A minor: the whole progression lives in it
 const STEP=[2,1,.5,2/3,.25];                      // beats per step: half, quarter, eighth, quarter triplet, sixteenth
 const BPM=52, BEAT=60/BPM, BARBEATS=4, BAR=BARBEATS*BEAT, EVOLVE_BARS=4, SWELL_IN=2, SWELL_OUT=3;
-const CALM_BARS=0, SLOW=[0,1,2,3,4];                   // the pace is already slow: a line starts at its own speed
+const CALM_BARS=4, SLOW=[0,0,1,1,2];                   // every companion comes in one notch slower than it will be, and finds its pace four bars later
 const T_IN=560,T_HOLD=800,T_OUT=650;   // reading the first line onto the staff
 const BASS_AT=4, FOLLOW_BARS=10, PAD_AFTER=6, SUB_AFTER=12;      // the bass joins at four lines; the lines learn the harmony over ten bars; the pad comes six bars after the bass
 // the Sakamoto shelf of chord loops in residuo (ChordLoop.h). One is picked at every start and every clear.
@@ -172,7 +172,9 @@ function cellFromStroke(pts){
   const at=tL=>{let k=1;while(k<acc.length-1&&acc[k]<tL)k++;const a=pts[k-1],b=pts[k],f=clamp((tL-acc[k-1])/Math.max(1e-6,acc[k]-acc[k-1]),0,1);return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}};
   const lift=(history.length===0&&matchMedia('(max-width:760px)').matches)?7:0;      // the first line, drawn in the marked space on a phone, sits an octave higher
   const others=cells.filter(o=>!o.dying),melody=others.length===0,salt=others.length;
-  const want=clamp(idxOfY(pts[0].y)+lift,IDX_LOW+2,IDX_HIGH-6),low=!melody&&noteOfIdx(want)<55,shape=shapeOf(pts,acc,L,unit);
+  let w0=clamp(idxOfY(pts[0].y)+lift,IDX_LOW+2,IDX_HIGH-6);
+  if(melody)w0=Math.min(w0,idxOfNote(74)+lift);else if(salt<3)while(noteOfIdx(w0)>=72)w0-=7;      // the fences: wherever the hand goes, the melody stays in the middle of the piano and the first two companions stay under it
+  const want=w0,low=!melody&&noteOfIdx(want)<55,shape=shapeOf(pts,acc,L,unit);
   let deg,dur;
   if(melody){deg=MEL[shape][0].slice();dur=MEL[shape][1].slice()}
   else if(low){deg=(shape==='flat'?ACC_LOW.flat:/^(rise|arch|waveU|longU)/.test(shape)?ACC_LOW.up:ACC_LOW.down).slice();dur=deg.map(()=>1)}
@@ -187,9 +189,14 @@ function cellFromStroke(pts){
   let top=0;for(let i=1;i<deg.length;i++)if(deg[i]!==REST&&deg[i]>deg[top])top=i;
   for(let i=0;i<deg.length;i++){const p=at(L*Math.min(1,cum[i]/span));c.x.push(p.x);c.y.push(p.y);c.accent.push(i===0?1:(i===top?.95:(melody?.8:.68)))}
   // the pace: the melody in quarters; under it halves at the bottom, quarters in the middle, eighths at the top
-  let code=melody?1:(low?0:(high?2:1));
-  if(!melody&&!low&&salt%3===2)code=3;                 // two against three: one companion in triplets
-  if(!melody&&others.some(o=>o.code===code&&o.len===c.len))code=code===1?2:(code===2?1:code);   // two lines never walk in step
+  // the fences on pace: it all begins broad. The melody in quarters; the first companion always in halves, the second in halves or quarters;
+  // only from the fourth line may one line (drawn high) move in eighths, and only the fifth in triplets
+  let code=1;
+  if(!melody){const has=k=>others.some(o=>!o.melody&&o.code===k);
+    if(salt<=1)code=0;else if(salt===2)code=has(0)?1:0;
+    else{code=low?0:(high&&!has(2)?2:1);if(salt===4&&!low&&!has(3))code=3}
+    if(code<2&&others.some(o=>o.code===code&&o.len===c.len))code=1-code}                    // two lines never walk in step
+  if(melody){let tt=0;for(const v of dur)tt+=v;c.tail=Math.ceil((tt+2)/BARBEATS)*BARBEATS-tt}     // after the phrase, silence to the end of the bar: it breathes before it comes round
   c.code=code;c.activeLen=melody?c.len:Math.min(c.len,3);       // the accompaniment enters a few notes at a time
   c.flash=new Array(MAXLEN).fill(0);c.melt=new Array(MAXLEN).fill(0);
   c.slot=nextSlot();
@@ -215,7 +222,7 @@ function evolveCell(c){
 }
 function evolve(){const alive=cells.filter(c=>!c.dying&&!c.melody&&c.born!==null);       // the melody is left as it was drawn
  if(!alive.length)return;
-  for(const c of alive)if(Math.random()<.75)evolveCell(c);evolveCell(alive[Math.floor(Math.random()*alive.length)])}
+  for(const c of alive)if(Math.random()<.5)evolveCell(c);evolveCell(alive[Math.floor(Math.random()*alive.length)])}
 
 /* ---- sound: my soft piano (recorded and cut for residuo), a quiet bass, a slow pad ---- */
 let ac=null,out=null,wet=null,t0=0,started=false;const MASTER=1, PLUCK=2;const SMP=[37,41,44,47,50,53,57,62,65,68,71,74,77,81],buf={};
@@ -300,7 +307,7 @@ function schedule(){
   follow=harmBar<0?0:clamp((barAt(ac.currentTime)-harmBar)/FOLLOW_BARS,0,1);
   for(const c of cells){
     let sb=STEP[c.codeNow===undefined?c.code:c.codeNow]*BEAT;
-    if(c.born===null){c.codeNow=SLOW[c.code];sb=STEP[c.codeNow]*BEAT;c.born=Math.ceil((ac.currentTime+.03-t0)/sb)*sb+t0;c.tNext=c.born;c.pos=0;c.switchAt=t0+(Math.ceil((c.born-t0)/BAR-1e-6)+CALM_BARS)*BAR}
+    if(c.born===null){c.codeNow=c.melody?c.code:SLOW[c.code];sb=STEP[c.codeNow]*BEAT;c.born=Math.ceil((ac.currentTime+.03-t0)/sb)*sb+t0;c.tNext=c.born;c.pos=0;c.switchAt=t0+(Math.ceil((c.born-t0)/BAR-1e-6)+CALM_BARS)*BAR}
     while(c.tNext<horizon){
       if(c.codeNow!==c.code&&c.tNext>=c.switchAt-1e-6){c.codeNow=c.code;sb=STEP[c.code]*BEAT;c.ev='finds its pace';c.evT=performance.now()}
       const when=c.tNext,al=Math.max(1,c.activeLen),step=(c.pos+c.phase)%al,d=c.deg[step],du=c.dur[step]||1;
@@ -313,7 +320,7 @@ function schedule(){
         c.lastNote=n;c.lastUntil=when+sb*gate;
         queue.push({t:when,c,step,vel})}
       else if(c.intro&&d===REST)queue.push({t:when,c,step,rest:true});
-      c.tNext+=sb*du;c.pos++}
+      c.tNext+=sb*(du+(c.melody&&step===al-1?c.tail||0:0));c.pos++}
   }
   cells=cells.filter(c=>!(c.dying&&ac.currentTime>c.dieAt+SWELL_OUT*BAR+1));
 }
@@ -364,7 +371,7 @@ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 function staffFor(c){                                        // the first line is written down by hand: five ruled hairlines that are never quite straight, notes as dabs of paint, and the drawn line stays over them as the phrase
   const sp=clamp(Math.min(W,H)*.024,11,20),ids=c.deg.filter(d=>d!==REST).map(d=>c.base+d),ctr=(Math.min(...ids)+Math.max(...ids))/2,par=((idxOfNote(71)%2)+2)%2,rnd=rngOf(c.id*7919+c.base*31+5),j=a=>(rnd()-.5)*2*a;
   let mid=Math.round(ctr);if((((mid%2)+2)%2)!==par)mid+=ctr>=mid?1:-1;
-  let my=0;for(const v of c.y)my+=v;my/=c.len;const cy=clamp(my,padT+6*sp,H-padB-6*sp);
+  let my=0;for(const v of c.y)my+=v;my/=c.len;const cy=clamp(my,padT+10*sp,H-padB-6*sp);
   let lo=1e9,hi=-1e9;for(const p of c.pts){lo=Math.min(lo,p.x);hi=Math.max(hi,p.x)}
   const LEAD=2.6*sp,TAIL=3.6*sp,want=(c.len-1)*sp*3.2;let A=lo,B=hi;if(B-A<want){const m=(A+B)/2;A=m-want/2;B=m+want/2}
   let x0=A-LEAD,x1=B+TAIL;if(x1-x0>W-28){x0=14;x1=W-14}else if(x0<14){x1+=14-x0;x0=14}else if(x1>W-14){x0-=x1-(W-14);x1=W-14}
@@ -382,11 +389,10 @@ function staffFor(c){                                        // the first line i
       led=[];for(let q=6;q<=Math.abs(ps);q+=2){const yy=cy-Math.sign(ps)*q*sp/2+j(sp*.05);led.push([R(x-sz*1.7+j(2),yy+j(1)),R(x+sz*1.7+j(2),yy+j(1))])}
     const P=R(x,y);pos.push(ps);lx.push(x);ly.push(y);sx.push(P.x);sy.push(P.y);top.push(Math.min(up?y-sl:y-sz,cy-2*sp));land.push(t+320+i*140);
     ink.push({sz,rot:rot+th,rs,a0,a1,led,lg,gap:.5+rnd()*.5,ga:rnd()*6.28,dot:c.dur[i]===3?R(x+sz*1.9+j(1.5),y-(ps%2===0?sp*.45:0)+j(1.5)):null,w:1.2+rnd()*.6})}
-  // the phrase mark: from the first note to the last, arched just enough to clear every head and stem
-  const n=c.len,xa=lx[0]-sp*.3,xb=lx[n-1]+sp*.6,ya=top[0]-sp*.9,yb=top[n-1]-sp*.9;let bulge=sp*1.5;
-  for(let i=1;i<n-1;i++){const u=(lx[i]-xa)/Math.max(1,xb-xa),s1=Math.sin(Math.PI*u);if(s1>.05)bulge=Math.max(bulge,(ya+(yb-ya)*u-(top[i]-sp*.9))/s1)}
-  let Ln=0;const acc=[0];for(let q=1;q<c.pts.length;q++){Ln+=Math.hypot(c.pts[q].x-c.pts[q-1].x,c.pts[q].y-c.pts[q-1].y);acc.push(Ln)}
-  const tx=[],ty=[],sk=j(.12);for(let q=0;q<c.pts.length;q++){const u=acc[q]/Math.max(1e-6,Ln),P=R(xa+(xb-xa)*u,ya+(yb-ya)*u-bulge*Math.sin(Math.PI*Math.pow(u,1+sk)));tx.push(P.x);ty.push(P.y)}
+  // the drawing is not redrawn: it stays what the hand made, only smaller, resting just over the notes like the phrase it is
+  let yl=1e9,yh=-1e9;for(const p of c.pts){yl=Math.min(yl,p.y);yh=Math.max(yh,p.y)}
+  const amp=Math.max(1,yh-yl),hT=Math.min(amp,4.6*sp),wd=Math.max(1,hi-lo),xa=lx[0]-sp*.4,xb=lx[c.len-1]+sp*.9,rev=p1.x<p0.x,floor=Math.min(...top)-sp*.8;
+  const tx=[],ty=[];for(const p of c.pts){const u=(p.x-lo)/wd,P=R(xa+(xb-xa)*(rev?1-u:u),floor-(yh-p.y)/amp*hT);tx.push(P.x);ty.push(P.y)}
   const ex=x1-sp*.9,end=[];for(let q=0;q<=8;q++){const u=q/8;end.push(R(ex+Math.sin(u*3)*sp*.1+j(.6),cy-2.25*sp+u*4.5*sp))}
   const dots=[R(ex-sp*.85+j(1.5),cy-sp*.5+j(1.5)),R(ex-sp*.8+j(1.5),cy+sp*.5+j(1.5))];
   return{start:t,land,heard:new Array(c.len).fill(0),doneAt:0,sp,cy,sx,sy,pos,tx,ty,lines,ink,end,dots,m:0,back:0}}
@@ -464,7 +470,7 @@ function frame(){
     if(c.high){g.globalAlpha=.4*a*(1-im);g.strokeStyle='#ece9e4';g.lineWidth=.8;for(let k=0;k<3;k++){const o=6+k*5;g.beginPath();g.moveTo(p1.x+10+o,p1.y-34-o*.4);g.lineTo(p1.x-26+o,p1.y+30-o*.4);g.stroke()}}
     // the line itself: a brush with a body, breathing slightly
     {let bp=c.pts,bw=(2.2+big*9)*(.75+.5*c.energy),wb=1.6*(.4+big);
-      if(c.intro){const I=c.intro;bp=c.pts.map((p,j)=>({x:p.x+(I.tx[j]-p.x)*im,y:p.y+(I.ty[j]-p.y)*im}));bw+=(I.sp*.3-bw)*im;wb+=(1.1-wb)*im}      // while it is read, the drawn line becomes the slur over its notes
+      if(c.intro){const I=c.intro;bp=c.pts.map((p,j)=>({x:p.x+(I.tx[j]-p.x)*im,y:p.y+(I.ty[j]-p.y)*im}));bw+=(Math.max(I.sp*.3,bw*.5)-bw)*im}      // while it is read, the drawn line becomes the slur over its notes
       brush(bp,bw,col,(.9-.05*im)*a,wb,c.id,tms)}
     // the notes: discs for even steps, triangles for triplets; low is large, high is small
     const r0=5+big*20, tri=c.code===3;
