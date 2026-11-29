@@ -49,7 +49,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <canvas id="cv" aria-label="Drawing surface: each line you draw becomes a musical pattern"></canvas>
 <header class="top"><a href="../">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
 <div class="intro" id="intro"><small>Compose with me</small><h1>Draw<br>a line</h1><p>Your line becomes a pattern. Height is pitch, length is how many notes, a quick hand plays more of them. Low notes are large and slow, high ones small and quick; triangles move in threes. At first each line is on its own. At four lines the bass comes in, and little by little they all start to follow the harmony.</p><p class="no">No AI. Nothing here is generated: only rules and chance, shaped by my taste.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v26 · 29.11 15:25</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
+<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v27 · 29.11 15:34</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
 <script>
 /* Cells: the rules of the CELLULE engine in residuo (Generative.h), drawn by hand.
    A line = a cell: a short figure of scale degrees from an anchor note, with its own length and step. */
@@ -62,7 +62,7 @@ const T_IN=560,T_HOLD=800,T_OUT=650;   // reading the first line onto the staff
 const BASS_AT=4, FOLLOW_BARS=10;                                 // four lines open the keys (and bring the harmony at once if it is not there yet); the lines learn the harmony over ten bars
 // the harmony comes by itself, a while after the first line, and everything in it arrives very slowly:
 // first a pad that is barely there, then a breath of electronics, and only much later the bass
-const HARM_AFTER=8, PAD_IN=16, ELEC_AFTER=10, ELEC_IN=24, SUB_AFTER=16, SUB_IN=24;
+const HARM_AFTER=8, PAD_IN=8, ELEC_AFTER=10, ELEC_IN=24, SUB_AFTER=16, SUB_IN=24;
 // the Sakamoto shelf of chord loops in residuo (ChordLoop.h). One is picked at every start and every clear.
 const PROGS=[
  ['Winter in Java','Fmaj7 G6 Em7 Am9 Dm9 G7sus4 Cmaj7/E A7sus4'],['Water','Cmaj7 Em7/B Am7 Fmaj7#11 Dm9 Cadd9/E Fmaj7 Gsus4'],
@@ -289,8 +289,8 @@ function bass(ch,when,dur,lv){                               // a sub: a pure to
 function pad(ch,when,dur,lv){                                // barely there and muffled: the same piano without its attack, under two filters, with a soft body of pure tones
   const tones=ch.pcs.slice(0,4).map((pc,i)=>{let n=55+((pc-55%12+12)%12);if(i===0&&n>62)n-=12;return n});
   tones.forEach((n,i)=>{const w=when+i*.22,pan=(i-1.5)*.3;
-    voice(n,w,.19*lv,{attack:3.2,hold:Math.max(.2,dur-2.8),release:4.6,lp:600,soft:1,offset:.22,pan,send:1.3});
-    for(const dt of [-5,5]){const o=ac.createOscillator(),gn=ac.createGain(),v=.007*lv;o.type='sine';o.frequency.value=hz(n);o.detune.value=dt;
+    voice(n,w,.42*lv,{attack:3.2,hold:Math.max(.2,dur-2.8),release:4.6,lp:800,soft:1,offset:.22,pan,send:1.3});
+    for(const dt of [-5,5]){const o=ac.createOscillator(),gn=ac.createGain(),v=.016*lv;o.type='sine';o.frequency.value=hz(n);o.detune.value=dt;
       gn.gain.setValueAtTime(0,w);gn.gain.linearRampToValueAtTime(v,w+3.4);gn.gain.setValueAtTime(v,w+Math.max(3.5,dur-.6));gn.gain.linearRampToValueAtTime(0,w+dur+4);
       o.connect(gn);gn.connect(out);gn.connect(wet);o.start(w);o.stop(w+dur+4.1)}})}
 const rbuf={};
@@ -335,7 +335,7 @@ function schedule(){
     if(harmBar>=0&&alive===0)harmBar=-1;
     if(harmBar>=0){const hb=nextBar-harmBar,x=((hb%LOOPBARS)+LOOPBARS)%LOOPBARS,lv=Math.min(1,.4+hb/8)*(alive>=2?1:.5);
       for(const ch of CHORDS)if(ch.at>=x-1e-6&&ch.at<x+1-1e-6){const tw=Math.max(when+(ch.at-x)*BAR,ac.currentTime+.01),du=ch.bars*BAR;
-        pad(ch,tw,du,Math.pow(Math.min(1,(hb+1)/PAD_IN),1.5));
+        pad(ch,tw,du,Math.min(1,.25+.75*(hb+1)/PAD_IN));
         if(hb>=ELEC_AFTER)halo(ch,CHORDS.indexOf(ch),tw,du,Math.min(1,(hb-ELEC_AFTER+1)/ELEC_IN));
         if(hb>=SUB_AFTER)bass(ch,tw,du,lv*Math.min(1,(hb-SUB_AFTER+1)/SUB_IN))}}
     if(nextBar>0&&nextBar%EVOLVE_BARS===0)queue.push({t:when,evolve:true});
