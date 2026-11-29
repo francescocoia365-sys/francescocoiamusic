@@ -49,14 +49,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <canvas id="cv" aria-label="Drawing surface: each line you draw becomes a musical pattern"></canvas>
 <header class="top"><a href="../">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
 <div class="intro" id="intro"><small>Compose with me</small><h1>Draw<br>a line</h1><p>Your line becomes a pattern. Height is pitch, length is how many notes, a quick hand plays more of them. Low notes are large and slow, high ones small and quick; triangles move in threes. At first each line is on its own. At four lines the bass comes in, and little by little they all start to follow the harmony.</p><p class="no">No AI. Nothing here is generated: only rules and chance, shaped by my taste.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v24 · 29.11 12:56</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
+<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v25 · 29.11 13:02</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
 <script>
 /* Cells: the rules of the CELLULE engine in residuo (Generative.h), drawn by hand.
    A line = a cell: a short figure of scale degrees from an anchor note, with its own length and step. */
 const REST=-999, MAXCELLS=6, MAXLEN=9;
 const SCALE=[0,2,4,5,7,9,11];                     // C major / A minor: the whole progression lives in it
 const STEP=[2,1,.5,2/3,.25];                      // beats per step: half, quarter, eighth, quarter triplet, sixteenth
-const BPM=52, BEAT=60/BPM, BARBEATS=4, BAR=BARBEATS*BEAT, EVOLVE_BARS=4, SWELL_IN=2, SWELL_OUT=3, FADE_BARS=4;   // a new layer always comes in from almost nothing, over four bars
+const BPM=52, BEAT=60/BPM, BARBEATS=4, BAR=BARBEATS*BEAT, EVOLVE_BARS=4, SWELL_IN=2, SWELL_OUT=3;   // a new line is there at once, at full level: otherwise one cannot tell what it does
 const CALM_BARS=4, SLOW=[0,0,1,1,2];                   // every companion comes in one notch slower than it will be, and finds its pace four bars later
 const T_IN=560,T_HOLD=800,T_OUT=650;   // reading the first line onto the staff
 const BASS_AT=4, FOLLOW_BARS=10, PAD_AFTER=6, SUB_AFTER=12;      // the bass joins at four lines; the lines learn the harmony over ten bars; the pad comes six bars after the bass
@@ -133,13 +133,25 @@ const metrics=c=>{let n=0,mv=0,prev=REST,first=REST,last=REST,r=0;for(let i=0;i<
 /* Motifs that always work. The drawing chooses one by its shape (rising, falling, arch, valley, wave, level) and by how tall it is.
    The first line is the melody: mostly steps, a leap is answered by steps the other way, the peak and the last note are long, it ends at rest.
    The others accompany, with the figures of the cells engine in residuo: Glass arpeggios, Monk's neighbour note, scale fragments, broken thirds, Reich's wave, a pulsing bass. */
-const MEL={flat:[[0,1,0],[2,1,3]],
- riseS:[[0,1,2],[2,1,3]],riseM:[[0,1,2,4],[1,1,1,3]],riseL:[[0,2,4,5,4],[1,1,1,1,3]],
- fallS:[[0,-1,-2],[2,1,3]],fallM:[[0,-1,-2,-3],[2,1,1,3]],fallL:[[0,-2,-4,-3],[1,1,2,3]],
- archS:[[0,1,2,1],[1,1,2,3]],archM:[[0,2,3,2,0],[1,1,2,1,3]],archL:[[0,4,3,2,0],[1,2,1,1,3]],
- valS:[[0,-1,-2,-1],[1,1,2,3]],valM:[[0,-2,-3,-2,0],[1,1,2,1,3]],valL:[[0,-4,-3,-2,0],[1,2,1,1,3]],
- waveU:[[0,2,1,3,2],[1,1,1,1,3]],waveD:[[0,-2,-1,-3,-2],[1,1,1,1,3]],
- longU:[[0,2,1,3,2,4],[1,1,1,1,1,3]],longD:[[0,-2,-1,-3,-2,-4],[1,1,1,1,1,3]]};
+// the melody: every shape has several motifs, all singable, all ending on a long note. Which one is decided by the drawing itself
+// (where its highest point falls, how long it is, where it starts), and never one of the last two that were heard.
+const MELU={flat:[[[0,1,0],[2,1,3]],[[0,0,1,0],[1,1,1,3]],[[0,-1,0],[2,1,3]],[[0,1,0,-1,0],[1,1,1,1,3]]],
+ riseS:[[[0,1,2],[2,1,3]],[[0,0,1,2],[1,1,1,3]],[[0,2,1,2],[1,1,1,3]]],
+ riseM:[[[0,1,2,4],[1,1,1,3]],[[0,2,4],[2,1,3]],[[0,2,3,4],[1,2,1,3]],[[0,1,3,2,4],[1,1,1,1,3]]],
+ riseL:[[[0,2,4,5,4],[1,1,1,1,3]],[[0,2,4,7],[1,1,2,3]],[[0,4,2,5,4],[1,1,1,1,3]],[[0,2,4,6,7],[1,1,1,1,3]]],
+ archS:[[[0,1,2,1],[1,1,2,3]],[[0,2,1,0],[1,2,1,3]],[[0,1,2,1,0],[1,1,1,1,3]]],
+ archM:[[[0,2,3,2,0],[1,1,2,1,3]],[[0,2,4,2],[1,1,2,3]],[[0,1,3,2,0],[1,1,2,1,3]],[[0,3,2,1],[1,2,1,3]]],
+ archL:[[[0,4,3,2,0],[1,2,1,1,3]],[[0,2,4,5,4,2],[1,1,1,2,1,3]],[[0,4,5,4,2],[1,1,2,1,3]],[[0,2,5,4,2,0],[1,1,2,1,1,3]]],
+ waveU:[[[0,2,1,3,2],[1,1,1,1,3]],[[0,2,0,3,2],[1,1,1,1,3]],[[0,1,0,2,1],[1,1,1,1,3]],[[0,2,1,4,2],[1,2,1,1,3]]],
+ longU:[[[0,2,1,3,2,4],[1,1,1,1,1,3]],[[0,1,0,2,1,3,2],[1,1,1,1,1,1,3]],[[0,2,1,3,2,4,2],[1,1,1,1,2,1,3]],[[0,3,2,4,2,5,4],[1,1,1,1,1,1,3]]]},
+ MIR=v=>v.map(m=>[m[0].map(d=>-d||0),m[1]]),
+ MEL={...MELU,fallS:MIR(MELU.riseS),fallM:MIR(MELU.riseM),fallL:MIR(MELU.riseL),valS:MIR(MELU.archS),valM:MIR(MELU.archM),valL:MIR(MELU.archL),waveD:MIR(MELU.waveU),longD:MIR(MELU.longU)};
+let melRecent=[];try{melRecent=JSON.parse(localStorage.getItem('cells.mel')||'[]')}catch(_){}
+function pickMel(shape,pts,L,unit,want){const V=MEL[shape],n=V.length;let top=0;for(let i=1;i<pts.length;i++)if(pts[i].y<pts[top].y)top=i;
+  let v=(Math.min(2,Math.floor(top/pts.length*3))+Math.floor(L/unit)*2+want)%n;v=((v%n)+n)%n;
+  for(let t=0;t<n&&melRecent.includes(shape+v);t++)v=(v+1)%n;
+  melRecent=[...melRecent.filter(k=>k!==shape+v),shape+v].slice(-2);try{localStorage.setItem('cells.mel',JSON.stringify(melRecent))}catch(_){}
+  return V[v]}
 const R_=REST,ACC={flat:[0,1,0,R_],
  riseS:[0,1,2,R_],riseM:[0,2,4,2],riseL:[0,4,7,4],fallS:[0,-1,-2,R_],fallM:[0,-2,-4,-2],fallL:[0,-3,-7,-3],
  archS:[0,2,4,2],archM:[0,2,4,2],archL:[0,4,7,4],valS:[0,-2,-4,-2],valM:[0,-2,-4,-2],valL:[0,-3,-7,-3],
@@ -176,7 +188,7 @@ function cellFromStroke(pts){
   if(melody)w0=Math.min(w0,idxOfNote(74)+lift);else if(salt<3)while(noteOfIdx(w0)>=72)w0-=7;      // the fences: wherever the hand goes, the melody stays in the middle of the piano and the first two companions stay under it
   const want=w0,low=!melody&&noteOfIdx(want)<55,shape=shapeOf(pts,acc,L,unit);
   let deg,dur;
-  if(melody){deg=MEL[shape][0].slice();dur=MEL[shape][1].slice()}
+  if(melody){const m=pickMel(shape,pts,L,unit,want);deg=m[0].slice();dur=m[1].slice()}
   else if(low){deg=(shape==='flat'?ACC_LOW.flat:/^(rise|arch|waveU|longU)/.test(shape)?ACC_LOW.up:ACC_LOW.down).slice();dur=deg.map(()=>1)}
   else{deg=ACC[shape].slice();
     if(others.some(o=>o.fig===shape&&!o.melody))deg=ACC_ALT[salt%ACC_ALT.length].slice();      // two lines never play the same figure: the second takes a pedal with a voice
@@ -311,7 +323,7 @@ function schedule(){
     while(c.tNext<horizon){
       if(c.codeNow!==c.code&&c.tNext>=c.switchAt-1e-6){c.codeNow=c.code;sb=STEP[c.code]*BEAT;c.ev='finds its pace';c.evT=performance.now()}
       const when=c.tNext,al=Math.max(1,c.activeLen),step=(c.pos+c.phase)%al,d=c.deg[step],du=c.dur[step]||1;
-      const age=(when-c.born)/BAR,fin=c.melody?Math.min(1,.7+age*.3):Math.min(1,.1+age/FADE_BARS*.9),fout=c.dying?Math.max(0,1-(when-c.dieAt)/(SWELL_OUT*BAR)):1;
+      const age=(when-c.born)/BAR,fin=1,fout=c.dying?Math.max(0,1-(when-c.dieAt)/(SWELL_OUT*BAR)):1;
       const room=keysA>.5&&step!==0&&c.pos%3===2;            // once you can play, the lines thin out: every third note is left out, never the first of a figure
       if(d!==REST&&fout>0&&!room&&when>=ac.currentTime-.01){
         const n=fit(c,d,step,when),gate=(n<48?1.6:1)*.75*du;
@@ -457,7 +469,7 @@ function frame(){
   g.save();g.beginPath();g.rect(0,0,W,H-padB);g.clip();          // nothing drawn by a line may enter the band of the shapes
   g.globalCompositeOperation='screen';
   for(const c of cells){
-    const age=c.born===null?0:Math.max(0,(now-c.born)/BAR),fin=Math.min(1,.3+age/(c.melody?2:FADE_BARS)*.7),fout=c.dying?Math.max(0,1-(now-c.dieAt)/(SWELL_OUT*BAR)):1,a=c.intro?1:fin*fout;
+    const age=c.born===null?0:Math.max(0,(now-c.born)/BAR),fin=Math.min(1,.6+age*.4),fout=c.dying?Math.max(0,1-(now-c.dieAt)/(SWELL_OUT*BAR)):1,a=c.intro?1:fin*fout;
     if(a<=0)continue;const im=c.intro?c.intro.m:0;
     const col=PAL[c.slot%PAL.length],reg=clamp((c.anchor-LOW)/(HIGH-LOW),0,1),big=1-reg,al=Math.max(1,c.activeLen);
     // the ruler line, the arc, the hairlines: what a line carries with it depends on where it lives
