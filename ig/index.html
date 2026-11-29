@@ -347,13 +347,38 @@ input:focus,textarea:focus{border-color:#4a4744}
 @media (max-width:760px) and (max-height:520px){.d-contact{flex-direction:row;align-items:flex-end;gap:24px}.d-contact .head{flex:1}.d-contact form{flex:1.5;margin:0}.d-about p:nth-of-type(2){display:none}}
 .yr{padding-top:var(--padT)}
 @media (max-width:760px) and (max-height:700px){.d-about .ph{display:none}.d-about{justify-content:flex-end}}
+
+/* ---- compose: a still door. Nothing here draws or sounds; only the button opens the instrument ---- */
+.d-compose{width:100vw;padding-inline:max(var(--padX),calc((100vw - 1400px)/2));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,5vw,96px);align-items:end}
+.d-compose .head{display:grid;gap:18px;justify-items:start}
+.d-compose .big{font-size:min(4.4vw,9.5dvh)}
+.d-compose .noai{color:var(--mute)}
+.d-compose .send{text-decoration:none;margin-top:clamp(4px,1.4dvh,14px)}
+.d-compose .art{align-self:stretch;display:grid;place-items:center;min-height:0;pointer-events:none}
+.d-compose .art svg{width:100%;height:100%;max-height:62dvh;overflow:visible}
+.d-compose .ln{fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:cline 11s cubic-bezier(.5,0,.3,1) infinite}
+.d-compose .ln2{animation-name:cline2}
+.d-compose .dt{opacity:0;transform-box:fill-box;transform-origin:center;animation:cdot0 11s ease-out infinite}
+@keyframes cline{0%{stroke-dashoffset:1;opacity:1}32%,84%{stroke-dashoffset:0;opacity:1}92%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes cline2{0%,40%{stroke-dashoffset:1;opacity:1}66%,84%{stroke-dashoffset:0;opacity:1}92%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes cdot0{0%,3.0%{opacity:0;transform:scale(.3)}8.0%,84%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(1)}}@keyframes cdot1{0%,9.5%{opacity:0;transform:scale(.3)}14.5%,84%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(1)}}@keyframes cdot2{0%,16.0%{opacity:0;transform:scale(.3)}21.0%,84%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(1)}}@keyframes cdot3{0%,22.5%{opacity:0;transform:scale(.3)}27.5%,84%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(1)}}@keyframes cdot4{0%,29.0%{opacity:0;transform:scale(.3)}34.0%,84%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.d-compose .ln{animation:none;stroke-dashoffset:0}.d-compose .dt{animation:none!important;opacity:1}}
+@media (max-width:760px),(max-width:1024px) and (orientation:portrait){
+  .d-compose{width:100vw;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:18px;padding-inline:var(--padX)}
+  .d-compose .big{font-size:min(9.4vw,56px)}
+  .d-compose .art{flex:1}
+  .d-compose .art svg{max-height:none}
+  .d-compose .head{flex:none;gap:12px}
+}
+@media (max-height:520px){.d-compose .art{display:none}}
+@media (max-width:520px){.secs button{font-size:8px;letter-spacing:.07em}}   /* six sections: on a phone the index needs air between the words */
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="316d95d2-56e9-49cc-b9e7-a5a62e7ffebe" data-domains="francescocoiamusic.com,www.francescocoiamusic.com"></script>
 </head>
 <body>
 <header class="top">
   <a class="mark" href="#open" id="home">Francesco Coia</a>
-  <span class="right"><button class="np" id="np" type="button" aria-label="Pause"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2v8H2zM6 1h2v8H6z" fill="currentColor"/></svg><span id="np-t"></span></button><nav class="secs" id="secs" aria-label="Sections"><button type="button" data-s="listen">Listen</button><button type="button" data-s="watch">Watch</button><button type="button" data-s="works">Works</button><button type="button" data-s="about">About</button><button type="button" data-s="contact">Contact</button></nav><a class="go" href="#contact" id="go-contact">Contact</a></span>
+  <span class="right"><button class="np" id="np" type="button" aria-label="Pause"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2v8H2zM6 1h2v8H6z" fill="currentColor"/></svg><span id="np-t"></span></button><nav class="secs" id="secs" aria-label="Sections"><button type="button" data-s="listen">Listen</button><button type="button" data-s="watch">Watch</button><button type="button" data-s="works">Works</button><button type="button" data-s="compose">Compose</button><button type="button" data-s="about">About</button><button type="button" data-s="contact">Contact</button></nav><a class="go" href="#contact" id="go-contact">Contact</a></span>
 </header>
 
 <main id="track" tabindex="0" aria-label="Francesco Coia — drag, scroll or swipe sideways">
@@ -395,6 +420,20 @@ input:focus,textarea:focus{border-color:#4a4744}
   <section class="door d-live" aria-label="On stage">
     <div class="ph"><picture><source media="(orientation:portrait)" srcset="../img/stage-v.jpg"><img src="../img/stage.jpg" alt="Francesco on stage at the electronics desk, in low stage light" loading="lazy" decoding="async"></picture></div>
     <div class="txt"><p class="cap">Live with Paolo Buonvino · Teatri 2026</p><p class="cap">Photo Marcello Moscara</p></div>
+  </section>
+
+  <section class="door d-compose" id="compose">
+    <div class="art" aria-hidden="true"><svg viewBox="0 0 640 420" preserveAspectRatio="xMidYMid meet">
+      <path class="ln ln2" pathLength="1" d="M70 330C200 306 330 356 560 296" stroke="rgb(242,178,48)" stroke-width="3"/>
+      <path class="ln" pathLength="1" d="M40 250C140 120 220 110 300 210S470 330 600 170" stroke="rgb(226,74,44)" stroke-width="5"/>
+      <circle class="dt" style="animation-name:cdot0" cx="40" cy="250" r="11" fill="rgb(226,74,44)"/><circle class="dt" style="animation-name:cdot1" cx="177.5" cy="143.8" r="8" fill="rgb(52,106,224)"/><circle class="dt" style="animation-name:cdot2" cx="300" cy="210" r="11" fill="rgb(242,178,48)"/><circle class="dt" style="animation-name:cdot3" cx="431.3" cy="287.5" r="8" fill="rgb(30,164,140)"/><circle class="dt" style="animation-name:cdot4" cx="600" cy="170" r="11" fill="rgb(176,104,214)"/>
+    </svg></div>
+    <div class="head">
+      <h2 class="big">Compose<br>with me</h2>
+      <p class="pitch">A small peek into how I hear the world. Draw a line, and it becomes music.</p>
+      <p class="cap noai">No AI. Only rules, chance and my taste.</p>
+      <a class="send" href="../cells/?from=ig" data-umami-event="Compose"><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span>Begin</a>
+    </div>
   </section>
 
   <section class="door d-about" id="about">

@@ -47,9 +47,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 </head>
 <body>
 <canvas id="cv" aria-label="Drawing surface: each line you draw becomes a musical pattern"></canvas>
-<header class="top"><a href="../">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
+<header class="top"><a href="../" id="home">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
 <div class="intro" id="intro"><small>Compose with me</small><h1>Draw<br>a line</h1><p>Your line becomes a pattern. Height is pitch, length is how many notes, a quick hand plays more of them. Low notes are large and slow, high ones small and quick; triangles move in threes. At first each line is on its own. At four lines the bass comes in, and little by little they all start to follow the harmony.</p><p class="no">No AI. Nothing here is generated: only rules and chance, shaped by my taste.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v27 · 29.11 15:34</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
+<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v28 · 29.11 16:00</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
 <script>
 /* Cells: the rules of the CELLULE engine in residuo (Generative.h), drawn by hand.
    A line = a cell: a short figure of scale degrees from an anchor note, with its own length and step. */
@@ -106,6 +106,7 @@ const PAL=[[226,74,44],[242,178,48],[52,106,224],[30,164,140],[176,104,214],[236
 const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 let cells=[],serial=0,history=[];
+try{if(new URLSearchParams(location.search).get('from')==='ig')document.getElementById('home').href='../ig/'}catch(_){}      // opened from the Instagram version: the name leads back there
 
 /* ---- rules (applyRules in Generative.h) ---- */
 // taste: a new figure lives on five notes (no fourth, no seventh), never stammers, and ends on a note of rest
