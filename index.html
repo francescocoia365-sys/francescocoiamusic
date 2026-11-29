@@ -368,7 +368,14 @@ input:focus,textarea:focus{border-color:#4a4744}
   .d-compose .art{flex:1}
   .d-compose .art svg{max-height:none}
   .d-compose .head{flex:none;gap:12px}
+  /* on a phone Begin is the invitation: in the middle, full, large, with a slow ring */
+  .d-compose .send{justify-self:center;flex-direction:column;gap:12px;margin:clamp(10px,2.6dvh,26px) auto clamp(2px,1dvh,10px);font-size:11px;letter-spacing:.2em}
+  .d-compose .send span{position:relative;width:clamp(72px,10.5dvh,88px);height:clamp(72px,10.5dvh,88px);background:var(--ink);color:var(--bg)}
+  .d-compose .send span svg{width:22px;height:22px}
+  .d-compose .send span::after{content:"";position:absolute;inset:-1px;border:1px solid var(--ink);border-radius:50%;animation:cring 2.8s ease-out infinite}
 }
+@keyframes cring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.d-compose .send span::after{animation:none;opacity:0}}
 @media (max-height:520px){.d-compose .art{display:none}}
 @media (max-width:520px){.secs button{font-size:8px;letter-spacing:.07em}}   /* six sections: on a phone the index needs air between the words */
 </style>
