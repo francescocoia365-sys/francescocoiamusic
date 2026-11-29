@@ -49,7 +49,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <canvas id="cv" aria-label="Drawing surface: each line you draw becomes a musical pattern"></canvas>
 <header class="top"><a href="../">Francesco Coia</a><div class="acts"><button type="button" id="undo" hidden>Undo</button><button type="button" id="clear" hidden>Clear</button></div></header>
 <div class="intro" id="intro"><small>Compose with me</small><h1>Draw<br>a line</h1><p>Your line becomes a pattern. Height is pitch, length is how many notes, a quick hand plays more of them. Low notes are large and slow, high ones small and quick; triangles move in threes. At first each line is on its own. At four lines the bass comes in, and little by little they all start to follow the harmony.</p><p class="no">No AI. Nothing here is generated: only rules and chance, shaped by my taste.</p><button type="button" id="start">Tap for sound</button></div>
-<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v23 · 29.11 12:52</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
+<footer class="foot"><p class="guide" id="guide"></p><div class="row"><span><span id="noai">No AI · rules and chance</span> · <span id="ver">v24 · 29.11 12:56</span></span><b><span id="count"></span></b><span id="prog" hidden></span><span id="chord" hidden></span></div><div class="line"><i id="bar"></i></div></footer>
 <script>
 /* Cells: the rules of the CELLULE engine in residuo (Generative.h), drawn by hand.
    A line = a cell: a short figure of scale degrees from an anchor note, with its own length and step. */
@@ -196,7 +196,7 @@ function cellFromStroke(pts){
     if(salt<=1)code=0;else if(salt===2)code=has(0)?1:0;
     else{code=low?0:(high&&!has(2)?2:1);if(salt===4&&!low&&!has(3))code=3}
     if(code<2&&others.some(o=>o.code===code&&o.len===c.len))code=1-code}                    // two lines never walk in step
-  if(melody){let tt=0;for(const v of dur)tt+=v;c.tail=Math.ceil((tt+2)/BARBEATS)*BARBEATS-tt}     // after the phrase, silence to the end of the bar: it breathes before it comes round
+  c.tail=0;                                                                          // the first pattern never stops: its long last note is all the breath it takes
   c.code=code;c.activeLen=melody?c.len:Math.min(c.len,3);       // the accompaniment enters a few notes at a time
   c.flash=new Array(MAXLEN).fill(0);c.melt=new Array(MAXLEN).fill(0);
   c.slot=nextSlot();
@@ -311,7 +311,7 @@ function schedule(){
     while(c.tNext<horizon){
       if(c.codeNow!==c.code&&c.tNext>=c.switchAt-1e-6){c.codeNow=c.code;sb=STEP[c.code]*BEAT;c.ev='finds its pace';c.evT=performance.now()}
       const when=c.tNext,al=Math.max(1,c.activeLen),step=(c.pos+c.phase)%al,d=c.deg[step],du=c.dur[step]||1;
-      const age=(when-c.born)/BAR,fin=c.melody?Math.min(1,.4+age/2*.6):Math.min(1,.1+age/FADE_BARS*.9),fout=c.dying?Math.max(0,1-(when-c.dieAt)/(SWELL_OUT*BAR)):1;
+      const age=(when-c.born)/BAR,fin=c.melody?Math.min(1,.7+age*.3):Math.min(1,.1+age/FADE_BARS*.9),fout=c.dying?Math.max(0,1-(when-c.dieAt)/(SWELL_OUT*BAR)):1;
       const room=keysA>.5&&step!==0&&c.pos%3===2;            // once you can play, the lines thin out: every third note is left out, never the first of a figure
       if(d!==REST&&fout>0&&!room&&when>=ac.currentTime-.01){
         const n=fit(c,d,step,when),gate=(n<48?1.6:1)*.75*du;
