@@ -6,14 +6,14 @@
 <title>Puzzle — Francesco Coia</title>
 <meta name="description" content="Five areas, five sounds. Tap a rhythm: it loops, and every new tap adds to it.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#070707">
+<meta name="theme-color" content="#ece3d0">
 <link rel="preload" href="../fonts/unbounded-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Unbounded;font-weight:200;font-display:swap;src:url(../fonts/unbounded-latin-200-normal.woff2) format("woff2")}
 @font-face{font-family:Unbounded;font-weight:300;font-display:swap;src:url(../fonts/unbounded-latin-300-normal.woff2) format("woff2")}
 @font-face{font-family:'DM Sans';font-weight:500;font-display:swap;src:url(../fonts/dm-sans-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:'DM Sans';font-weight:400;font-display:swap;src:url(../fonts/dm-sans-latin-400-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#0b0b0c;--acc:#f3c9a0;--ink:#ece9e4;--mute:#8d8983;--disp:Unbounded,system-ui,sans-serif;--sans:'DM Sans',system-ui,sans-serif;--padX:clamp(22px,4vw,58px)}
+:root{color-scheme:light;--bg:#ece3d0;--acc:#c8452a;--ink:#1b1a18;--mute:#6f6a60;--disp:Unbounded,system-ui,sans-serif;--sans:'DM Sans',system-ui,sans-serif;--padX:clamp(22px,4vw,58px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -32,15 +32,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .intro small{display:block;margin-bottom:clamp(12px,2vh,20px);font:300 10.5px var(--disp);letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
 .intro p{margin-top:clamp(16px,2.4vh,26px);max-width:36ch;font-size:clamp(14px,1.25vw,17px);line-height:1.5;color:var(--mute)}
 .intro p.no{color:var(--ink);opacity:.8;margin-top:10px}
-#start{pointer-events:auto;margin-top:clamp(22px,3.4vh,34px);padding:15px 26px;border:1px solid rgba(236,233,228,.6);border-radius:999px;background:none;color:var(--ink);font:300 11px var(--disp);letter-spacing:.24em;text-transform:uppercase;cursor:pointer}
+#start{pointer-events:auto;margin-top:clamp(22px,3.4vh,34px);padding:15px 26px;border:1px solid rgba(27,26,24,.6);border-radius:999px;background:none;color:var(--ink);font:300 11px var(--disp);letter-spacing:.24em;text-transform:uppercase;cursor:pointer}
 #start.gone{display:none}
 .foot{position:fixed;z-index:10;left:var(--padX);right:var(--padX);bottom:max(14px,env(safe-area-inset-bottom));pointer-events:none}
 .coach{position:fixed;z-index:9;left:var(--padX);right:var(--padX);top:calc(env(safe-area-inset-top) + 74px);pointer-events:none;transition:opacity .5s}.coach.gone{opacity:0}
 .coach .n{display:flex;align-items:center;gap:10px;font:300 9.5px var(--disp);letter-spacing:.2em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
-.coach .n u{display:flex;gap:5px;text-decoration:none}.coach .n u i{width:16px;height:3px;border-radius:2px;background:rgba(236,233,228,.18)}.coach .n u i.done{background:rgba(236,233,228,.7)}.coach .n u i.now{background:var(--acc)}
-.coach h2{font:500 clamp(23px,2vw,28px)/1.18 var(--sans);letter-spacing:-.01em;max-width:20ch}.coach.ok h2{color:var(--acc)}
-.coach p{margin-top:8px;font-size:clamp(15.5px,1.2vw,17px);line-height:1.38;color:rgba(236,233,228,.72);max-width:36ch;min-height:2.76em}
-.coach .pips{display:flex;gap:8px;margin-top:10px;height:10px}.coach .pips i{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(236,233,228,.35)}.coach .pips i.on{background:var(--acc);border-color:var(--acc)}
+.coach .n u{display:flex;gap:5px;text-decoration:none}.coach .n u i{width:16px;height:3px;border-radius:2px;background:rgba(27,26,24,.18)}.coach .n u i.done{background:rgba(27,26,24,.7)}.coach .n u i.now{background:var(--acc)}
+.coach h2{font:300 clamp(20px,1.8vw,26px)/1.22 var(--disp);letter-spacing:-.015em;max-width:22ch}
+.coach p{margin-top:8px;font-size:clamp(15.5px,1.2vw,17px);line-height:1.38;color:rgba(27,26,24,.72);max-width:36ch;min-height:2.76em}
+.coach .pips{display:flex;gap:8px;margin-top:10px;height:10px}.coach .pips i{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(27,26,24,.35)}.coach .pips i.on{background:var(--ink);border-color:var(--ink)}
 .foot .hint{margin-bottom:12px;font-size:clamp(19px,1.6vw,22px);line-height:1.3;color:var(--ink);max-width:30ch;transition:font-size .4s,color .4s}.foot .hint:empty{display:none}
 .foot .hint.quiet{font-size:14.5px;color:var(--mute);max-width:44ch}
 .foot .row{display:flex;justify-content:space-between;align-items:baseline;font:300 9.5px var(--disp);letter-spacing:.2em;text-transform:uppercase;color:rgba(141,137,131,.7);min-height:12px}
@@ -50,16 +50,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <body>
 <canvas id="cv" aria-label="Seven areas, one sound each. Tap a rhythm in an area and it loops; every new tap adds to it. Later a ribbon appears to play a melody on. Spread or pinch two fingers on an area to make its pattern grow or thin out."></canvas>
 <header class="top"><a href="../" id="home">Francesco Coia</a><div class="acts"><button type="button" id="skip" hidden>Skip intro</button><button type="button" id="clear" hidden>Start over</button></div></header>
-<div class="intro" id="intro"><small>Play with me</small><h1>Tap<br>a rhythm</h1><p>You tap, it loops, and it grows into a piece of music. No skill needed: I will show you how, one step at a time.</p><p class="no">No AI. Only rules, chance and your hands.</p><button type="button" id="start">Tap for sound</button></div>
+<div class="intro" id="intro"><small>Play with me</small><h1>Tap<br>a rhythm</h1><p>You tap, it loops, it grows. Six short steps show you how.</p><p class="no">No AI. Only rules, chance and your hands.</p><button type="button" id="start">Tap for sound</button></div>
 <div class="coach gone" id="coach"><div class="n"><span id="cn"></span><u id="cu"><i></i><i></i><i></i><i></i><i></i><i></i></u></div><h2 id="ct"></h2><p id="cs"></p><div class="pips" id="cp"></div></div>
-<footer class="foot"><p class="hint" id="hint"></p><div class="row"><span id="ver">v5 · 30.11 15:41</span><b id="count"></b></div></footer>
+<footer class="foot"><p class="hint" id="hint"></p><div class="row"><span id="ver">v6 · 30.11 15:50</span><b id="count"></b></div></footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),intro=$('intro'),startB=$('start'),hint=$('hint'),countEl=$('count'),clearB=$('clear'),skipB=$('skip'),coachEl=$('coach'),cn=$('cn'),cu=$('cu'),ct=$('ct'),cs=$('cs'),cp=$('cp');
 if(/[?&]from=ig\b/.test(location.search))$('home').href='../ig/';
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches,TOUCH=matchMedia('(pointer: coarse)').matches;
-const INK='236,233,228',ACC='243,201,160';
-const TINT={pulse:'236,233,228',glass:'168,210,208',grain:'196,186,164',glitch:'186,160,204',knock:'206,146,128',static:'132,140,206',noise:'159,176,194'};
+const INK='27,26,24',ACC='27,26,24';
+/* the same six pigments as cells, on the same dark ground */
+const PAL=[[226,74,44],[242,178,48],[52,106,224],[30,164,140],[176,104,214],[27,26,24]],rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const SHAPE={pulse:[0,'disc'],glass:[2,'ring'],grain:[1,'tri'],glitch:[4,'diamond'],knock:[5,'knock'],static:[3,'bars']},CHP=[[2,4,3],[3,2,1],[1,3,2],[4,0,2],[1,0,4]];
+const TINT={pulse:'27,26,24',glass:'168,210,208',grain:'196,186,164',glitch:'186,160,204',knock:'206,146,128',static:'132,140,206',noise:'159,176,194'};
 const PENT=[50,53,55,57,60,62,65];                                   // D minor pentatonic: whatever is tapped stays inside it
 const CH=[{r:38,n:[50,57,64,65]},{r:34,n:[46,53,62,69]},{r:31,n:[43,50,58,65]},{r:36,n:[48,55,62,67]}];
 /* later the harmony walks: a slow minor cycle over a falling bass, here in D minor */
@@ -227,27 +230,26 @@ function finish(){                                              // the first tap
   loopT0=ts[0];const k=Math.ceil((ac.currentTime+.06-loopT0)/stepDur);nStep=k;nextT=loopT0+k*stepDur;chordNow=-1;
   dl.delayTime.setTargetAtTime(stepDur*3,ac.currentTime,.05);phase='loop';if(tut===0)tutNext(1);else clearB.hidden=false;mix();guide();
   try{window.umami&&umami.track('Puzzle rhythm',{bpm:Math.round(bpm)})}catch(_){}}
-const STEPS=[['Tap this panel 4 or 5 times','Any rhythm you like, like a heartbeat. Then lift your finger and wait.',4],
-  ['It repeats: that is your loop','Tap the panel two more times to add notes to it.',2],
-  ['Here is a second sound','Tap the new panel twice. No need to be in time: it fixes that for you.',2],
-  ['Four small ones for rhythm','Tap any two of them.',2],
-  ['Make it grow',TOUCH?'Put two fingers on a ring and move them apart. It adds notes by itself.':'Scroll up over a ring. It adds notes by itself.',1],
-  ['Add the harmony','Tap the last panel once.',1]],
-  OKS=['It loops. Listen: your rhythm comes back.','Nice. More taps, more notes.','Good. Higher on the panel sounds higher.','Good.',TOUCH?'That is it. Pinch to take notes away.':'That is it. Scroll down to take notes away.','There it is. Tap again to stop it.'];
+const STEPS=[['Tap here, four or five times.','Any rhythm. Then stop.',4],
+  ['Tap again.','Each tap is added to the loop.',2],
+  ['A second sound.','Tap it twice. The timing is corrected for you.',2],
+  ['Four for rhythm.','Tap two of them.',2],
+  TOUCH?['Two fingers, apart.','The pattern fills in by itself.',1]:['Scroll up.','With the pointer over a shape. The pattern fills in by itself.',1],
+  ['Harmony.','Tap the wide one.',1]],
+  OKS=[['It repeats.','That is the loop.'],['Each tap stays.',''],['Higher up sounds higher.',''],['',''],[TOUCH?'Fingers together, it empties.':'Scroll down, it empties.',''],['Tap it again to stop it.','']];
 function prog(){return tut===0?Math.min(raw.length,4):tut===1?Math.min(tutN,2):tut===2?Math.min(area('glass').hits.length,2):tut===3?Math.min(A.filter(a=>a.sm&&a.hits.length).length,2):tut===4?(A.some(a=>a.d>.72)?1:0):tut===5?Math.min(area('noise').hits.length,1):0}
 function coach(title,sub,done,need,ok){if(ct.textContent!==title)ct.textContent=title;if(cs.textContent!==sub)cs.textContent=sub;coachEl.classList.toggle('ok',!!ok);const st=Math.min(tut,5);cn.textContent=tut<6?'Step '+(st+1)+' of 6':'Done';
   for(let i=0;i<6;i++)cu.children[i].className=i<tut||tut>=6?'done':i===tut?(ok?'done':'now'):'';
   if(cp.children.length!==need){cp.innerHTML='';for(let i=0;i<need;i++)cp.appendChild(document.createElement('i'))}for(let i=0;i<need;i++)cp.children[i].className=i<done?'on':''}
 function tutGo(n){tut=n;tutN=0;tutT=performance.now();if(n===2)show('glass');if(n===3)show('grain','glitch','knock','static');if(n===5)show('noise');if(n>=6){show('glass','grain','glitch','knock','static','noise');skipB.hidden=true;clearB.hidden=phase!=='loop'}place(false)}
-function tutNext(n){if(tutPend)return;tutPend=true;const need=STEPS[tut][2];coach('\u2713 '+OKS[tut].split('. ')[0]+'.',OKS[tut].split('. ').slice(1).join('. '),need,need,true);
-  setTimeout(()=>{tutPend=false;tutGo(n);if(n>=6){tutEnd=true;place(false);coach('\u2713 That is all. It is yours.','Keep tapping. In a moment you get a voice to sing over it.',0,0,true);setTimeout(()=>{tutEnd=false;coachEl.classList.add('gone');place(false);guide()},3200)}guide()},1500)}
+function tutNext(n){if(tutPend)return;tutPend=true;const need=STEPS[tut][2],o=OKS[tut];coach(o[0]?'\u2713 '+o[0]:'\u2713',o[1],need,need,true);
+  setTimeout(()=>{tutPend=false;tutGo(n);if(n>=6){tutEnd=true;place(false);coach('That is all.','Keep going. A line to play on appears soon.',0,0,true);setTimeout(()=>{tutEnd=false;coachEl.classList.add('gone');place(false);guide()},3000)}guide()},OKS[tut][0]?1500:700)}
 const tutTarget=a=>tut<6&&!tutPend&&(tut<2||tut===4?a.k==='pulse':tut===2?a.k==='glass':tut===3?!!a.sm&&!a.hits.length:a.k==='noise');
 function guide(){
   if(tutPend||tutEnd)return;
   if(tut>=1&&tut<6&&(prog()>=STEPS[tut][2]||(tut===4&&performance.now()-tutT>30000)))return tutNext(tut+1);
-  if(tut<6){const st=STEPS[tut];if(tut===0&&waitK>.12)coach('Now wait\u2026','Hands off. It is listening for the end of your rhythm.',prog(),st[2]);else coach(st[0],st[1],prog(),st[2])}
-  const first=raw.length?'Now wait a moment\u2026':'Tap a rhythm on any panel, then wait.';
-  hint.textContent=tut<6?'':phase==='first'?first:improv&&!ribPlayed?'Now slide a finger along the line: that is your voice.':'It is yours. Tap, '+(TOUCH?'spread, pinch':'scroll up or down')+(improv?', sing':'')+'.';
+  if(tut<6){const st=STEPS[tut];if(tut===0&&waitK>.12)coach('Wait.','The loop closes when the ring is full.',prog(),st[2]);else coach(st[0],st[1],prog(),st[2])}
+  hint.textContent=tut<6?'':phase==='first'?(raw.length?'Wait.':'Tap a rhythm, then stop.'):improv&&!ribPlayed?'Slide along the line.':'';
   hint.classList.toggle('quiet',!(improv&&!ribPlayed)&&phase!=='first');countEl.textContent=''}
 
 /* ---- input ---- */
@@ -275,48 +277,60 @@ clearB.addEventListener('click',()=>{if(!ac)return;phase='first';raw=[];stage=0;
 
 /* ---- drawing ---- */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function blob(cx,cy,R,seed,wob){ctx.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,r=R*(1+wob*(Math.sin(a*2+seed)*.5+Math.sin(a*3+seed*2.3)*.3+Math.sin(a*5+seed*4.1)*.2)),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}
+function poly(cx,cy,R,n,rot,seed){ctx.beginPath();for(let i=0;i<n;i++){const a=rot+i/n*6.2832,r=R*(1+.09*Math.sin(seed+i*2.1)),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}
+function ground(){for(const [x,y,c,k] of [[.1,.18,2,.16],[.95,.85,0,.13],[.8,.08,1,.2],[.2,.95,3,.1]]){const g=ctx.createRadialGradient(W*x,H*y,0,W*x,H*y,Math.max(W,H)*.62);g.addColorStop(0,rgba(PAL[c],k));g.addColorStop(1,rgba(PAL[c],0));ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
+function wash(a,ms,on,al){                                     // the pad: a field of short strokes that takes its colours from the chord
+  if(!a.dabs){a.dabs=[];for(let i=0;i<300;i++){const an=rnd()*6.2832,r=Math.sqrt(rnd());a.dabs.push({u:.5+Math.cos(an)*r*.47,v:.44+Math.sin(an)*r*.36,an:(rnd()-.5)*.9,len:.6+rnd()*.9,ph:rnd()*6.28,ci:Math.floor(rnd()*3),c:[168,158,140],k:rnd()})}}
+  const pal=CHP[Math.max(0,chordNow)%CHP.length],sz=Math.max(7,Math.min(a.w,a.h*2.4)*.03),open=.35+a.d*.65;
+  for(const d of a.dabs){const tg=on?PAL[pal[d.ci]]:[168,158,140];for(let j=0;j<3;j++)d.c[j]+=(tg[j]-d.c[j])*.045;
+    const show=on?(d.k<open?1:0):(d.k<.4?1:0);if(!show)continue;const sh=REDUCE?.8:.62+.38*Math.sin(ms/900+d.ph);
+    ctx.globalAlpha=al*(on?.34+.5*sh:.22)*(1+a.flash*.3>1.3?1.3:1+a.flash*.3);ctx.fillStyle=`rgb(${d.c[0]|0},${d.c[1]|0},${d.c[2]|0})`;ctx.beginPath();ctx.ellipse(a.x+d.u*a.w,a.y+d.v*a.h,sz*d.len,sz*.34,d.an+(REDUCE?0:Math.sin(ms/2300+d.ph)*.08),0,6.2832);ctx.fill()}
+  ctx.globalAlpha=al}
 function drawArea(a,ms,al){
-  const pad=a.k==='noise',on=pad?(a.hits.length>0||improv)&&a.d>=.05:nHit(a)>0,m=Math.min(a.w,a.h),nh=nHit(a),ng=nGen(a),rad=Math.min(22,m*.17);
-  al*=tut<6&&!tutPend&&!tutTarget(a)&&!(tut===4)?.42:1;ctx.globalAlpha=al;rr(a.x,a.y,a.w,a.h,rad);ctx.fillStyle=on?'#18181b':'#131315';ctx.fill();if(a.flash>.02){ctx.fillStyle=`rgba(${INK},${a.flash*.05})`;ctx.fill()}
-  if(tutTarget(a)){ctx.strokeStyle=`rgba(${ACC},${.55+.35*Math.sin(ms/320)})`;ctx.lineWidth=1.5;ctx.stroke()}
-  const fs=a.sm?12:clamp(m*.07,14,17);ctx.font=`400 ${fs}px 'DM Sans', system-ui, sans-serif`;try{ctx.letterSpacing='0px'}catch(_){}ctx.fillStyle=`rgba(${INK},${on?.92:.5})`;
-  if(a.sm){ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(a.k,a.x+a.w/2,a.y+a.h-10)}else{ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(pad?'pad':a.k,a.x+18,a.y+15)}
-  const cx=a.x+a.w/2,cy=a.sm?a.y+(a.h-22)/2+2:a.y+a.h/2+(pad?12:8),R=(a.sm?Math.min(a.w,a.h-24)*.3:pad?Math.min(a.h*.25,a.w*.2):m*.3)*(.75+a.d*.5);
-  if(pad){const br=REDUCE?0:Math.sin(ms/1100)*.04;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle=`rgba(${INK},${on?.07+a.flash*.08:.03})`;ctx.fill();ctx.strokeStyle=`rgba(${INK},${on?.45:.14})`;ctx.lineWidth=1.25;ctx.stroke();
-    if(on){ctx.beginPath();ctx.arc(cx,cy,R*(.55+br+a.d*.2),0,7);ctx.fillStyle=`rgba(${INK},.13)`;ctx.fill()}
-    const tw=Math.min(a.w-36,150),sw=(tw-(NCH-1)*4)/NCH,x0=a.x+a.w-18-tw,y=a.y+22;for(let i=0;i<NCH;i++){rr(x0+i*(sw+4),y,sw,3,1.5);ctx.fillStyle=`rgba(${INK},${on?(i===chordNow?.95:.2):.08})`;ctx.fill()}
-    return}
-  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle=`rgba(${INK},${on?.3:.15})`;ctx.lineWidth=1.25;ctx.stroke();
-  if(waitK>0&&phase==='first'&&a.k===waitA){ctx.beginPath();ctx.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+waitK*Math.PI*2);ctx.strokeStyle=`rgb(${ACC})`;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.stroke()}
-  const dot=a.sm?3:clamp(m*.028,4,6),at=h=>{const an=h.step/L*Math.PI*2-Math.PI/2;return[cx+Math.cos(an)*R,cy+Math.sin(an)*R]};
-  a.gen.forEach((h,i)=>{if(i>=ng)return;const p=at(h);h.f*=.88;ctx.beginPath();ctx.arc(p[0],p[1],dot*.8+h.f*dot*.6,0,7);ctx.fillStyle='#18181b';ctx.fill();ctx.strokeStyle=`rgba(${INK},.85)`;ctx.lineWidth=1.25;ctx.stroke()});
-  a.hits.forEach((h,i)=>{const p=at(h),live=i<nh;h.f*=.88;ctx.beginPath();ctx.arc(p[0],p[1],dot+(live?h.f*dot*.8:0),0,7);ctx.fillStyle=live?`rgb(${INK})`:'#3a3a3d';ctx.fill()});
-  if(phase==='loop'&&ac){const an=(((ac.currentTime-loopT0)/stepDur)%L+L)%L/L*Math.PI*2-Math.PI/2;ctx.beginPath();ctx.arc(cx+Math.cos(an)*R,cy+Math.sin(an)*R,a.sm?1.8:2.4,0,7);ctx.fillStyle=`rgba(${ACC},${on?1:.45})`;ctx.fill()}}
-function drawRib(ms){
-  const al=REDUCE?1:clamp((ms-ribT)/900,0,1),r=rib;ctx.globalAlpha=al;rr(r.x,r.y,r.w,r.h,Math.min(22,r.h*.3));ctx.fillStyle=r.on?'#1c1c1f':'#18181b';ctx.fill();
-  if(!ribPlayed){ctx.strokeStyle=`rgba(${ACC},${.55+.35*Math.sin(ms/320)})`;ctx.lineWidth=1.5;ctx.stroke()}
-  const n=RIB.length;for(let i=0;i<n;i++){const x=r.x+(i+.5)/n*r.w,home=i%5===0;ctx.beginPath();ctx.moveTo(x,r.y+r.h*(home?.32:.42));ctx.lineTo(x,r.y+r.h*(home?.68:.58));ctx.strokeStyle=`rgba(${INK},${home?.55:.25})`;ctx.lineWidth=1.25;ctx.lineCap='round';ctx.stroke()}
-  if(r.on)r.trail.push({x:r.px,y:r.py,t:ms});r.trail=r.trail.filter(p=>ms-p.t<600);
-  for(let i=1;i<r.trail.length;i++){const a=r.trail[i-1],b=r.trail[i],k=1-(ms-b.t)/600;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=`rgba(${ACC},${k*.6})`;ctx.lineWidth=1+k*3;ctx.stroke()}
-  if(r.on){ctx.beginPath();ctx.arc(r.px,r.py,8,0,7);ctx.fillStyle=`rgb(${ACC})`;ctx.fill()}
-  else if(!ribPlayed&&!REDUCE){const t=(ms-ribT)%3200/3200,e=.5-.5*Math.cos(t*Math.PI*2),x=r.x+r.w*(.2+e*.6),y=r.y+r.h/2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.fillStyle=`rgba(${ACC},.25)`;ctx.fill();ctx.strokeStyle=`rgba(${ACC},.9)`;ctx.lineWidth=1.5;ctx.stroke()}
+  const pad=a.k==='noise',on=pad?(a.hits.length>0||improv)&&a.d>=.05:nHit(a)>0,m=Math.min(a.w,a.h),nh=nHit(a),ng=nGen(a),seed=a.k.charCodeAt(0)+a.k.length*3.7;
+  al*=tut<6&&!tutPend&&!tutTarget(a)&&!(tut===4)?.4:1;ctx.globalAlpha=al;
+  ctx.font="400 12.5px 'DM Sans', system-ui, sans-serif";try{ctx.letterSpacing='0px'}catch(_){}ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle=`rgba(${INK},${on?.7:.4})`;ctx.fillText(pad?'pad':a.k,a.x+a.w/2,a.y+a.h-(a.sm?4:10));
+  if(pad){wash(a,ms,on,al);return}
+  const [ci,kind]=SHAPE[a.k],col=PAL[ci],sat=on?1:.5,cx=a.x+a.w/2,cy=a.y+(a.h-(a.sm?18:22))/2,base=a.sm?Math.min(a.w,a.h-20)*.2:Math.min(a.w,a.h-24)*.21,R=base*(.86+a.d*.28)*(1+a.flash*.07),orb=base*(a.sm?1.9:1.72)*(.9+a.d*.2),br=REDUCE?0:Math.sin(ms/1400+seed)*.012;
+  blob(cx,cy,R*1.55,seed,.06);ctx.fillStyle=rgba(col,.1*sat);ctx.fill();
+  if(kind==='disc'){blob(cx,cy,R,seed,.035+br);ctx.fillStyle=rgba(col,.94*sat);ctx.fill();blob(cx-R*.2,cy-R*.22,R*.6,seed+3,.07);ctx.fillStyle=`rgba(255,214,170,${.34*sat})`;ctx.fill();blob(cx+R*.34,cy+R*.3,R*.17,seed+7,.09);ctx.fillStyle=`rgba(27,26,24,${.85*sat})`;ctx.fill()}
+  else if(kind==='ring'){blob(cx,cy,R*.92,seed,.03+br);ctx.strokeStyle=rgba(col,.95*sat);ctx.lineWidth=R*.2;ctx.stroke();blob(cx+R*.08,cy-R*.05,R*.42,seed+5,.06);ctx.fillStyle=rgba(PAL[3],.9*sat);ctx.fill();blob(cx-R*.3,cy+R*.34,R*.12,seed+9,.1);ctx.fillStyle=rgba(PAL[5],.85*sat);ctx.fill()}
+  else if(kind==='tri'){poly(cx,cy+R*.15,R*1.15,3,-Math.PI/2+.08,seed);ctx.fillStyle=rgba(col,.94*sat);ctx.fill()}
+  else if(kind==='diamond'){poly(cx,cy,R*1.05,4,.12,seed);ctx.fillStyle=rgba(col,.92*sat);ctx.fill();poly(cx+R*.1,cy-R*.08,R*.34,4,.9,seed+2);ctx.fillStyle=rgba(PAL[5],.8*sat);ctx.fill()}
+  else if(kind==='knock'){blob(cx,cy,R,seed,.04);ctx.fillStyle=rgba(col,.92*sat);ctx.fill();blob(cx-R*.25,cy-R*.2,R*.28,seed+4,.08);ctx.fillStyle=rgba(PAL[0],.95*sat);ctx.fill()}
+  else{ctx.save();ctx.translate(cx,cy);ctx.rotate(-.35);for(let i=0;i<3;i++){const w=R*(1.9-i*.35),y=(i-1)*R*.62;rr(-w/2+i*R*.12,y-R*.15,w,R*.3,R*.15);ctx.fillStyle=rgba(col,(.95-i*.12)*sat);ctx.fill()}ctx.restore()}
+  blob(cx,cy,orb,seed+11,.012);ctx.strokeStyle=`rgba(${INK},${on?.24:.12})`;ctx.lineWidth=1;ctx.stroke();
+  if(waitK>0&&phase==='first'&&a.k===waitA){ctx.beginPath();ctx.arc(cx,cy,orb,-Math.PI/2,-Math.PI/2+waitK*Math.PI*2);ctx.strokeStyle=`rgb(${INK})`;ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke()}
+  const dot=a.sm?3.2:clamp(m*.03,4.5,7),at=h=>{const an=h.step/L*Math.PI*2-Math.PI/2;return[cx+Math.cos(an)*orb,cy+Math.sin(an)*orb]};
+  a.gen.forEach((h,i)=>{if(i>=ng)return;const p=at(h);h.f*=.88;blob(p[0],p[1],dot*.85+h.f*dot*.7,i*1.7,.1);ctx.fillStyle='#ece3d0';ctx.fill();ctx.strokeStyle=`rgba(${INK},.85)`;ctx.lineWidth=1.3;ctx.stroke()});
+  a.hits.forEach((h,i)=>{const p=at(h),live=i<nh;h.f*=.88;blob(p[0],p[1],dot*(1+(live?h.f*.9:0)),i*2.3+seed,.12);ctx.fillStyle=live?`rgb(${INK})`:'rgba(27,26,24,.22)';ctx.fill()});
+  if(phase==='loop'&&ac){const an=(((ac.currentTime-loopT0)/stepDur)%L+L)%L/L*Math.PI*2-Math.PI/2;for(let i=0;i<7;i++){const b=an-i*.07;ctx.beginPath();ctx.arc(cx+Math.cos(b)*orb,cy+Math.sin(b)*orb,(a.sm?1.6:2.2)*(1-i/9),0,7);ctx.fillStyle=rgba(col,(on?1:.45)*(1-i/7));ctx.fill()}}}
+function drawRib(ms){                                           // one long brush stroke to play on
+  const al=REDUCE?1:clamp((ms-ribT)/900,0,1),r=rib,y=r.y+r.h/2,n=RIB.length;ctx.globalAlpha=al;
+  ctx.beginPath();for(let i=0;i<=60;i++){const u=i/60,w=1.6+2.6*Math.pow(Math.sin(Math.PI*u),.6)+Math.sin(u*23)*.5;ctx.lineTo(r.x+u*r.w,y-w+Math.sin(u*9)*1.5)}for(let i=60;i>=0;i--){const u=i/60,w=1.6+2.6*Math.pow(Math.sin(Math.PI*u),.6)+Math.sin(u*17)*.5;ctx.lineTo(r.x+u*r.w,y+w+Math.sin(u*9)*1.5)}ctx.closePath();ctx.fillStyle=`rgba(${INK},${r.on?.9:.7})`;ctx.fill();
+  for(let i=0;i<n;i++){const x=r.x+(i+.5)/n*r.w,home=i%5===0;blob(x,y-(home?15:12),home?3.4:2.2,i*1.3,.12);ctx.fillStyle=home?rgba(PAL[0],.95):`rgba(${INK},.5)`;ctx.fill()}
+  if(r.on)r.trail.push({x:r.px,y:r.py,t:ms});r.trail=r.trail.filter(p=>ms-p.t<900);
+  r.trail.forEach((p,i)=>{const k=1-(ms-p.t)/900;blob(p.x,p.y,3+k*7,i*.9,.14);ctx.fillStyle=rgba(PAL[0],k*.5);ctx.fill()});
+  if(r.on){blob(r.px,r.py,12,ms/300,.08);ctx.fillStyle=rgba(PAL[0],1);ctx.fill()}
+  else if(!ribPlayed&&!REDUCE){const t=(ms-ribT)%3200/3200,e=.5-.5*Math.cos(t*Math.PI*2),x=r.x+r.w*(.2+e*.6);ctx.beginPath();ctx.arc(x,y,12,0,7);ctx.fillStyle=`rgba(${ACC},.22)`;ctx.fill();ctx.strokeStyle=`rgba(${ACC},.9)`;ctx.lineWidth=1.5;ctx.stroke()}
   ctx.globalAlpha=1}
 function tapCue(x,y,ms,beats,per,label){                        // a finger that is not there
   const t=(ms-tutT)%per;if(label){ctx.font="500 13px 'DM Sans', system-ui, sans-serif";ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle=`rgba(${ACC},.95)`;ctx.fillText(label,x,y+20)}ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.strokeStyle=`rgba(${ACC},.5)`;ctx.lineWidth=1.5;ctx.stroke();
   for(const b of beats){const k=(t-b)/380;if(k>=0&&k<1){ctx.beginPath();ctx.arc(x,y,11*(1-k*.25),0,7);ctx.fillStyle=`rgba(${ACC},${(1-k)*.9})`;ctx.fill();ctx.beginPath();ctx.arc(x,y,11+k*22,0,7);ctx.strokeStyle=`rgba(${ACC},${(1-k)*.6})`;ctx.stroke()}}}
 function ghost(ms){
-  if(tut>=6||tutPend||REDUCE||ptr.size)return;const P=area('pulse'),low=a=>[a.x+a.w/2,a.y+a.h*(a.sm?.4:.8)];
-  if(tut===0&&!raw.length&&phase==='first')tapCue(...low(P),ms,[250,700,925,1375],2700,'tap here');
+  if(tut>=6||tutPend||REDUCE||ptr.size)return;const P=area('pulse'),low=a=>[a.x+a.w/2,a.y+(a.h-(a.sm?18:22))/2];
+  if(tut===0&&!raw.length&&phase==='first')tapCue(...low(P),ms,[250,700,925,1375],2700,'tap');
   if(tut===1&&tutN<2)tapCue(...low(P),ms,[250],1300,'tap');
   if(tut===2)tapCue(...low(area('glass')),ms,[250],1300,'tap');
   if(tut===3)A.filter(a=>a.sm&&!a.hits.length).forEach((a,i)=>tapCue(...low(a),ms,[250+i*160],1500));
-  if(tut===5){const n=area('noise');tapCue(n.x+n.w*.2,n.y+n.h*.55,ms,[250],1300,'tap')}
-  if(tut===4&&!A.some(x=>x.d>.6)){const t=((ms-tutT)%2400)/2400,e=t<.6?t/.6:1,k=e*e*(3-2*e),al=t<.6?1:1-(t-.6)/.4,cx=P.x+P.w/2,cy=P.y+P.h/2+8;
+  if(tut===5){const n=area('noise');tapCue(n.x+n.w*.5,n.y+n.h*.45,ms,[250],1300,'tap')}
+  if(tut===4&&!A.some(x=>x.d>.6)){const t=((ms-tutT)%2400)/2400,e=t<.6?t/.6:1,k=e*e*(3-2*e),al=t<.6?1:1-(t-.6)/.4,cx=P.x+P.w/2,cy=P.y+(P.h-22)/2;
     if(TOUCH){const o=20+k*Math.min(P.w,P.h)*.32;for(const sx of [-1,1]){ctx.beginPath();ctx.arc(cx+sx*o,cy,12,0,7);ctx.fillStyle=`rgba(${ACC},${al*.3})`;ctx.fill();ctx.strokeStyle=`rgba(${ACC},${al*.9})`;ctx.lineWidth=1.5;ctx.stroke()}
-      ctx.font="500 13px 'DM Sans', system-ui, sans-serif";ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle=`rgba(${ACC},.95)`;ctx.fillText('two fingers, move apart',cx,P.y+P.h-34)}
+      ctx.font="500 13px 'DM Sans', system-ui, sans-serif";ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle=`rgba(${ACC},.95)`;}
     else{const y=cy+26-k*52;ctx.beginPath();ctx.moveTo(cx-9,y+9);ctx.lineTo(cx,y);ctx.lineTo(cx+9,y+9);ctx.strokeStyle=`rgba(${ACC},${al*.9})`;ctx.lineWidth=1.75;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}}}
 function frame(ms){
-  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);ground();
   waitK=0;if(phase==='first'&&raw.length&&ac){waitA=raw[raw.length-1].a.k;const ts=raw.map(r=>r.t),iv=[];for(let i=1;i<ts.length;i++)iv.push(ts[i]-ts[i-1]);iv.sort((x,y)=>x-y);
     const wait=raw.length>=12?.6:raw.length>=3?clamp(iv[Math.floor(iv.length/2)]*2.6,1.4,2.4):2.4;waitK=clamp((ac.currentTime-ts[ts.length-1])/wait,0,1);if(waitK>=1){waitK=0;finish()}else guide()}
   if(ac){fx.sort((x,y)=>x.t-y.t);while(fx.length&&fx[0].t<=ac.currentTime){const f=fx.shift();if('f' in f.o)f.o.f=Math.max(f.o.f,f.v);else f.o.flash=Math.max(f.o.flash,f.v)}}
