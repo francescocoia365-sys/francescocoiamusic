@@ -173,6 +173,72 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opa
 .lb .fr{width:min(100%,calc((100dvh - 140px)*16/9));aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
 .lb iframe{width:100%;height:100%;border:0;display:block}
 .lb button{position:absolute;top:max(22px,calc(env(safe-area-inset-top) + 8px));right:var(--padX);font:300 9.5px var(--disp);letter-spacing:.16em;text-transform:uppercase;color:var(--ink);background:none;border:1px solid #3a3835;border-radius:999px;padding:10px 16px;cursor:pointer}
+/* work sheets: one page per title */
+.cv.has{cursor:pointer}
+.cv .pic{position:relative}
+.cv .more{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:7px;padding:7px 11px 7px 10px;border-radius:999px;background:rgba(7,7,7,.82);color:var(--ink);font:300 8.5px var(--disp);letter-spacing:.16em;text-transform:uppercase;transition:background .25s,color .25s}
+.cv .more svg{width:7px;height:7px}
+.cv .more i{font-style:normal;font-size:11px;line-height:.7}
+.cv.has:hover .more,.cv.has:focus-visible .more{background:var(--ink);color:var(--bg)}
+.fs{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;grid-template-rows:auto minmax(0,1fr) auto}
+.fs.on{display:grid}
+.fs:focus{outline:0}
+.fs-top,.fs-nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-inline:var(--padX)}
+.fs-top{padding-top:max(22px,calc(env(safe-area-inset-top) + 8px));padding-bottom:14px}
+.fs-nav{padding-top:14px;padding-bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px))}
+.fs-top button,.fs-links a{font:300 9.5px var(--disp);letter-spacing:.16em;text-transform:uppercase;color:var(--ink);background:none;border:1px solid #3a3835;border-radius:999px;padding:10px 16px;cursor:pointer;text-decoration:none;transition:background .25s,color .25s,border-color .25s}
+.fs-top button:hover,.fs-links a:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fs-nav button{display:inline-flex;align-items:center;gap:12px;max-width:46%;background:none;border:0;padding:8px 0;color:var(--mute);font:300 9.5px var(--disp);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:color .25s}
+.fs-nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-nav button i{font-style:normal;font-size:13px;color:var(--ink)}
+.fs-nav button:hover{color:var(--ink)}
+.fs-in{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,.92fr);grid-template-areas:"pic hd tr" "pic plot dl";grid-template-rows:max-content max-content;align-content:center;column-gap:clamp(28px,4.4vw,80px);row-gap:clamp(20px,3.4dvh,36px);padding:8px var(--padX);overflow-y:auto;overscroll-behavior:contain}
+.fs-in.notr{grid-template-areas:"pic hd dl" "pic plot dl"}
+.fs-pic{grid-area:pic;align-self:center;height:min(66dvh,660px);aspect-ratio:var(--r);border-radius:6px;overflow:hidden;background:#141312}
+.fs-pic img{width:100%;height:100%;object-fit:cover}
+.fs-hd{grid-area:hd;align-self:end;display:grid;gap:clamp(12px,2dvh,20px)}
+.fs-hd h2{margin:0;font:200 clamp(28px,3.5vw,58px)/1.02 var(--disp);letter-spacing:-.025em;text-transform:uppercase;text-wrap:balance;overflow-wrap:break-word}
+.fs-role{margin:0;display:grid;gap:6px;font:400 15px/1.4 var(--sans);color:var(--ink)}
+.fs-note{margin:0;justify-self:start;font:300 9.5px/1.5 var(--disp);letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:8px 0;border-block:1px solid rgba(236,233,228,.18)}
+.fs-plot{grid-area:plot;align-self:start;display:grid;gap:clamp(16px,2.6dvh,26px)}
+.fs-plot p{margin:0;max-width:58ch;font:400 clamp(14px,1.12vw,17px)/1.62 var(--sans);color:var(--soft)}
+.fs-links{display:flex;flex-wrap:wrap;gap:10px}
+.fs-links a{display:inline-flex;align-items:center;gap:8px}
+.fs-links i{font-style:normal;font-size:11px;line-height:1}
+.fs-tr{grid-area:tr;align-self:end;position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:10px;overflow:hidden;background:#141312;color:var(--ink);cursor:pointer}
+.fs-tr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78;transition:opacity .3s}
+.fs-tr:hover img,.fs-tr:focus-visible img{opacity:1}
+.fs-tr .pl{position:absolute;inset:0;margin:auto;width:clamp(48px,8dvh,62px);height:clamp(48px,8dvh,62px);display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--ink);color:var(--bg);transition:transform .3s}
+.fs-tr .pl svg{display:block;flex:none;width:14px;height:14px;margin-left:3px}
+.fs-tr:hover .pl,.fs-tr:focus-visible .pl{transform:scale(1.08)}
+.fs-tr .lab{position:absolute;left:12px;bottom:12px;display:inline-flex;gap:10px;align-items:baseline;padding:7px 11px;border-radius:999px;background:rgba(7,7,7,.82);font:300 8.5px var(--disp);letter-spacing:.16em;text-transform:uppercase}
+.fs-tr .lab b{font-weight:300}
+.fs-tr .lab em{font-style:normal;color:var(--mute)}
+.fs-dl{grid-area:dl;align-self:start;margin:0;display:grid}
+.fs-in.notr .fs-dl{align-self:center}
+.fs-dl div{display:grid;grid-template-columns:minmax(96px,34%) minmax(0,1fr);gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid rgba(236,233,228,.13)}
+.fs-dl div:last-child{border-bottom:1px solid rgba(236,233,228,.13)}
+.fs-dl dt{line-height:1.5}
+.fs-dl dd{margin:0;font:400 14px/1.45 var(--sans);color:var(--ink)}
+@media (max-width:1180px) and (min-width:761px) and (orientation:landscape){
+.fs-in,.fs-in.notr{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pic hd" "pic plot" "tr dl";grid-template-rows:none;grid-auto-rows:max-content;align-content:start;padding-top:2dvh;padding-bottom:3dvh}
+.fs-pic{align-self:start;height:min(58dvh,520px)}
+.fs-tr{align-self:start}
+.fs-in.notr{grid-template-areas:"pic hd" "pic plot" "dl dl"}
+}
+@media (max-width:760px),(max-width:1024px) and (orientation:portrait){
+.fs-in,.fs-in.notr{grid-template-columns:minmax(0,30%) minmax(0,1fr);grid-template-areas:"pic hd" "tr tr" "plot plot" "dl dl";grid-template-rows:none;grid-auto-rows:max-content;align-content:start;column-gap:18px;row-gap:22px;padding-top:6px;padding-bottom:24px}
+.fs-in.notr{grid-template-areas:"pic hd" "plot plot" "dl dl"}
+.fs-pic{align-self:start;height:auto;width:100%}
+.fs-hd{align-self:center;gap:10px}
+.fs-hd h2{font-size:clamp(20px,6vw,34px)}
+.fs-role{font-size:13.5px}
+.fs-plot p{font-size:15px}
+.fs-tr,.fs-in.notr .fs-dl{align-self:start}
+.fs-nav button{max-width:48%}
+.fs-dl div{grid-template-columns:1fr;gap:3px}
+.cv .more{left:8px;bottom:8px}
+}
 
 /* 4 — about */
 .d-about{width:min(100vw,1320px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,96px);align-items:end}
@@ -478,6 +544,7 @@ input:focus,textarea:focus{border-color:#4a4744}
 </main>
 
 <div class="prog" id="progbar" aria-hidden="true"><i id="prog"></i></div>
+<div class="fs" id="fs" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="fs-t"><div class="fs-top"><span class="cap" id="fs-n"></span><button type="button" id="fs-x">Close</button></div><div class="fs-in" id="fs-in"></div><div class="fs-nav"><button type="button" id="fs-p"></button><button type="button" id="fs-nx"></button></div></div>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Video"><button type="button" id="lb-x">Close</button><div class="fr" id="lb-fr"></div></div>
 <div class="cur" id="cur" aria-hidden="true">Drag</div>
 <audio id="au" preload="none"></audio>
@@ -487,7 +554,7 @@ input:focus,textarea:focus{border-color:#4a4744}
 const tk=(n,d)=>{try{window.umami&&umami.track(n,d)}catch(e){}};let tkLast=null;
 const AUDIO={"t01": "t01.mp3", "t02": "t02.mp3", "t03": "t03.mp3", "t04": "t04.mp3", "t05": "t05.mp3", "t06": "t06.mp3", "t07": "t07.mp3", "t08": "t08.mp3", "t09": "t09.mp3", "t10": "t10.mp3", "t11": "t11.mp3", "t12": "t12.mp3", "t13": "t13.mp3", "t14": "t14.mp3", "t15": "t15.mp3"};   // track id -> file in audio/
 const TRACKS=[["t04", "Bella ci dormi", "2:39", "Jusqu’au prochain souffle · short film, 2025"], ["t08", "Echoes of the True Self", "1:58", "Murdrum · short film by Job Gailey, 2025"], ["t12", "Vicini Vicini", "1:10", "Sicilia Express · Netflix series · theme by Paolo Buonvino, arranged"], ["t01", "A Home That No Longer Remembers Us", "2:46", "Unreleased · from a project in development"], ["t05", "Breath Out", "2:20", "Façade · short film by Pratham Mudbidri, 2023"], ["t02", "The Weight of an Invisible Shadow", "4:19", "Luce e Ombra, I · contemporary dance, 2026"], ["t14", "Where the Light Begins to Fracture", "4:30", "Luce e Ombra, IV · with Andrea Pagliara"], ["t03", "Bodies Out of Focus", "2:55", "Luce e Ombra, II · contemporary dance, 2026"], ["t13", "An Architecture of Echoes", "3:39", "Luce e Ombra, III · contemporary dance, 2026"], ["t06", "Everything Returns, Slightly Changed", "4:11", "Luce e Ombra, VI · with Andrea Pagliara"], ["t07", "What Remains Between Us", "4:36", "Luce e Ombra, V · with Andrea Pagliara"], ["t09", "p e r d e r e", "2:26", "Birthday · short film by Imogen Walker, 2023"], ["t10", "On The Ring", "2:57", "Nino Benvenuti · documentary, Rai Storia · with Andrea Pagliara"], ["t11", "Alfredo", "1:30", "Alfredo · short film by Sveva Salimene · with Andrea Pagliara"], ["t15", "Speculative Memories", "0:41", "Personal work"]];
-const WORKS=[["2026", [["Le Cose Non Dette", "Film", "Gabriele Muccino", "Electronic programming, assistant to composer", "le-cose-non-dette.jpg", 0.667], ["Dio Ride", "Film", "Giovanni Veronesi", "Electronic programming, assistant to composer", "dio-ride.jpg", 0.667], ["Bare", "Film", "Lorna Tucker", "Electronic programming, assistant to composer", "bare.jpg", 0.667], ["Starmaker", "Film", "Joshua David Pivato", "Composer", "starmaker.jpg", 0.667], ["Luce e Ombra", "Dance", "Accademia Nazionale di Danza", "Composer", "", 0.667], ["Frida", "Opera musical", "", "Arranger, orchestrator", "frida.jpg", 0.667], ["Rat Poison", "Short", "Mina Kaya", "Composer", "rat-poison.jpg", 0.707]]], ["2025", [["Sicilia Express", "Series", "Netflix", "Arranger, electronic programming, assistant to composer", "sicilia-express.jpg", 0.667], ["Nino Benvenuti", "Documentary", "Rai Storia", "Additional music, guitars", "nino-benvenuti.jpg", 0.8], ["Van Gogh Café", "Opera musical", "", "Arranger, orchestrator", "van-gogh-cafe.jpg", 0.667], ["Alfredo", "Short", "Sveva Salimene", "Composer", "alfredo.jpg", 0.7], ["Murdrum", "Short", "Job Gailey", "Composer", "murdrum.jpg", 0.707], ["Jusqu’au prochain souffle", "Short", "", "Composer", "jusqu-au-prochain-souffle.jpg", 0.707]]], ["2024", [["Il Vajont di Tutti", "Opera musical", "", "Arranger, orchestrator", "il-vajont-di-tutti.jpg", 0.667], ["Cicatrix", "Short", "U. Güven, T. D. Ipek, D. S. Bilgiç", "Composer", "cicatrix.jpg", 0.667], ["The Chitin Hunter", "Short", "Pratham Mudbidri", "Composer", "the-chitin-hunter.jpg", 0.667]]], ["2023", [["Maintenance", "Short", "Pablo Aguilar", "Composer", "maintenance.jpg", 0.667], ["Birthday", "Short", "Imogen Walker", "Composer", "birthday.jpg", 0.667], ["Façade", "Short", "Pratham Mudbidri", "Composer", "facade.jpg", 0.667], ["Bête Noire", "Short", "Jeremy Brondoni", "Composer", "", 0.667], ["Contractors", "Short", "Michael Payne", "Composer", "", 0.667], ["Burn To Be Reborn", "Short", "Irene Loreti, Carla Mariani", "Composer", "", 0.667, "2022"]]]];
+const WORKS=[["2026", [["Le Cose Non Dette", "Film", "Gabriele Muccino", "Electronic programming, assistant to composer", "le-cose-non-dette.jpg", 0.667], ["Dio Ride", "Film", "Giovanni Veronesi", "Electronic programming, assistant to composer", "dio-ride.jpg", 0.667], ["Bare", "Film", "Lorna Tucker", "Electronic programming, assistant to composer", "bare.jpg", 0.667], ["Starmaker", "Film", "Joshua David Pivato", "Composer", "starmaker.jpg", 0.667], ["Luce e Ombra", "Dance", "Accademia Nazionale di Danza", "Composer", "", 0.667], ["Frida", "Opera musical", "", "Arranger, orchestrator", "frida.jpg", 0.667], ["Rat Poison", "Short", "Mina Kaya", "Composer", "rat-poison.jpg", 0.707]]], ["2025", [["Sicilia Express", "Series", "Netflix", "Arranger, electronic programming, assistant to composer", "sicilia-express.jpg", 0.667], ["Nino Benvenuti", "Documentary", "Rai Storia", "Additional music, guitars", "nino-benvenuti.jpg", 0.8], ["Van Gogh Café", "Opera musical", "", "Arranger, orchestrator", "van-gogh-cafe.jpg", 0.667], ["Alfredo", "Short", "Sveva Solimene", "Composer", "alfredo.jpg", 0.7], ["Murdrum", "Short", "Job Gailey", "Composer", "murdrum.jpg", 0.707], ["Jusqu’au prochain souffle", "Short", "Andrea Di Salvatore", "Composer", "jusqu-au-prochain-souffle.jpg", 0.707]]], ["2024", [["Il Vajont di Tutti", "Opera musical", "", "Arranger, orchestrator", "il-vajont-di-tutti.jpg", 0.667], ["Cicatrix", "Short", "U. Güven, T. D. Ipek, D. S. Bilgiç", "Composer", "cicatrix.jpg", 0.667], ["The Chitin Hunter", "Short", "Pratham Mudbidri", "Composer", "the-chitin-hunter.jpg", 0.667]]], ["2023", [["Maintenance", "Short", "Pablo Aguilar", "Composer", "maintenance.jpg", 0.667], ["Birthday", "Short", "Imogen Walker", "Composer", "birthday.jpg", 0.667], ["Façade", "Short", "Pratham Mudbidri", "Composer", "facade.jpg", 0.667], ["Bête Noire", "Short", "Jeremy Brondoni", "Composer", "", 0.667], ["Contractors", "Short", "Michael Payne", "Composer", "", 0.667], ["Burn To Be Reborn", "Short", "Irene Loreti, Carla Mariani", "Composer", "", 0.667, "2022"]]]];
 const VIDEOS=[["ab0v_lUS5qM", "Tape Explorations"], ["puJDctlBKIg", "Speculative Memories"], ["xh6746JX6b8", "FUGUE/TRAMPOLINE"], ["PxWVAe1Pt_Q", "A Night Odyssey (Making Of)"]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const still=matchMedia('(prefers-reduced-motion:reduce)');
@@ -574,6 +641,85 @@ document.getElementById('form').addEventListener('submit',e=>{e.preventDefault()
   note.textContent='Opening your email app…';
   tk('Contact form');
   location.href=`mailto:francescocoia365@gmail.com?subject=${encodeURIComponent((pj?pj+' — ':'')+'from '+n)}&body=${encodeURIComponent(m+'\n\n'+n+(pj?'\nProject: '+pj:''))}`});
+// ---------- work sheets: one page per title, with trailer, synopsis and credits ----------
+const SHEETS={
+"Le Cose Non Dette":{yt:"lFX9IZg6oaI",th:"hqdefault",yl:"Official trailer",yd:"1:46",
+ plot:"Carlo and Elisa, an established and brilliant couple, live in Rome among successes, habits and a love that is perhaps no longer what it used to be. Looking for something new, they leave for Morocco with their lifelong friends Anna and Paolo and their teenage daughter Vittoria. Then Blu arrives, a young philosophy student of Carlo's, a mysterious presence who stirs up questions and tension.",
+ rows:[["Directed by","Gabriele Muccino"],["Written by","Gabriele Muccino, Delia Ephron"],["With","Stefano Accorsi, Miriam Leone, Claudio Santamaria, Carolina Crescentini"],["Score","Paolo Buonvino"],["Production","Lotus Production, Rai Cinema"],["Released","29 January 2026 · 114 min"]],
+ links:[["IMDb","https://www.imdb.com/title/tt37096260/"]]},
+"Dio Ride":{yt:"5-SAlxO0mKE",yl:"Official trailer",yd:"1:31",note:"Closing film · 83rd Venice International Film Festival",
+ plot:"In the heart of the seventeenth century a man speaks of God as no one had before him: Friar Leopoldo da Casamacchia. While the Church preaches in Latin, he tells the Gospel with a contagious joy, speaking of a God who is close to people and can even laugh with them. As the churches empty, the echo of his voice reaches Rome, and the Pope hands the case to Cardinal Maculani, the most authoritative inquisitor of his time.",
+ rows:[["Directed by","Giovanni Veronesi"],["With","Pierfrancesco Favino, Silvio Orlando, Alma Noce, Francesco Gheghi"],["Production","Indiana Production, PiperFilm, Ogi Film"],["In cinemas","29 October 2026 · 114 min"]],
+ links:[["IMDb","https://www.imdb.com/title/tt37601990/"]]},
+"Bare":{plot:"A coming-of-age survival story set on the streets of London, where a young runaway, Sophie, finds her tribe.",
+ rows:[["Written and directed by","Lorna Tucker"],["With","Florence Hunt, Isla Fisher, Colin Firth"]]},
+"Starmaker":{ch:"Full film",yt:"6Zs-O0b6ykg",yl:"Watch the full film",yd:"1 h 30",
+ plot:"To win the role that could define her forever, a desperate actress submits to the methods of the enigmatic “Starmaker”, and steps into a world where fame is a ritual, there's no one left to cut, and escape isn't part of the script.",
+ rows:[["Directed by","Joshua David Pivato"],["Written by","Krystal Lawton, Joshua David Pivato, Nicholas Raponi"],["With","Krystal Lawton, Joshua David Pivato, Martin Huss, David Straus"],["Production","Looking Glass Cinema"],["Details","Canada · 90 min · black and white"]],
+ links:[["IMDb","https://www.imdb.com/title/tt36839178/"]]},
+"Frida":{yt:"F_kkrnC1Daw",yl:"Trailer",yd:"1:22",
+ plot:"The life and the creative universe of Frida Kahlo, told through music, theatre, dance and images.",
+ rows:[["Directed by","Andrea Ortis"],["Written by","Andrea Ortis, Gianmario Pagano"],["Music and lyrics","Vincenzo Incenzo"],["Choreography","Marco Bebbu"],["Production","MIC International Company"]],
+ links:[["Official site","https://www.fridaoperamusical.it/"]]},
+"Rat Poison":{yt:"eCPri7PlQQs",yl:"Trailer",yd:"0:34",note:"Graduation film · Willem de Kooning Academie 2025",
+ plot:"Rat Poison is a short movie inspired by personal life events. It's about being stuck after traumatic events and the subsequent events that follow. Not being able to understand the situation you are in, being stuck, having a fear of relapsing, and not being able to escape, but over time, healing.",
+ rows:[["Written and directed by","Mina Kaya"],["Voices","Samantha Styduhar, Nicole Carino"],["Sound design","Armand Lefebvre"],["Details","Netherlands · animation"]],
+ links:[["Official site","https://ratpoison.art/"],["IMDb","https://www.imdb.com/title/tt38075935/"]]},
+"Sicilia Express":{yt:"CzPFpNaL7cs",yl:"Official trailer",yd:"2:12",
+ plot:"With Christmas around the corner, two clumsy Sicilian friends who work in Milan discover a rubbish bin that carries them to their families in a few seconds.",
+ rows:[["With","Salvatore Ficarra, Valentino Picone, Katia Follesa, Barbara Tabita"],["Production","Tramp Ltd."],["On Netflix","from 5 December 2025"]],
+ links:[["Netflix","https://www.netflix.com/title/81924863"],["IMDb","https://www.imdb.com/title/tt38566460/"]]},
+"Nino Benvenuti":{plot:"Nino Benvenuti, una leggenda italiana: the story and the feats of the boxer.",
+ rows:[["Directed by","Tommaso Cennamo"],["With","Nino Benvenuti, Vinicio Marchioni"],["Production","Moviheart"],["First aired","20 June 2025 · Rai"]],
+ links:[["RaiPlay","https://www.raiplay.it/programmi/ninobenvenutiunaleggendaitaliana"],["IMDb","https://www.imdb.com/title/tt37370899/"]]},
+"Van Gogh Café":{yt:"MX43ZLUw7nA",yl:"Official trailer",yd:"1:41",
+ plot:"A journey through music, art and passion in the heart of Paris, inside a decadent café chantant that shines again.",
+ rows:[["Production","MIC International Company"]]},
+"Alfredo":{note:"In competition · David di Donatello 2025",
+ plot:"Gathered in the house of their eldest brother, who has just died, a brother and a sister rebel against the rules he once imposed, trying to free themselves from his control once and for all.",
+ rows:[["Written and directed by","Sveva Solimene"],["Produced by","Chiara Lupoli"],["With","Francesca De Martini, Giulia Fiume, Enzo Speranza"],["Details","Italy · 7 min 30"]],
+ links:[["IMDb","https://www.imdb.com/title/tt34683123/"]]},
+"Murdrum":{plot:"A man wakes to find an identical clone of himself, but his consciousness can't seem to pick a body.",
+ rows:[["Written and directed by","Job Gailey"],["With","Hasan Hamad"],["Photography","Benjamin McClain"],["Details","United States · 5 min · science fiction, thriller"]],
+ links:[["IMDb","https://www.imdb.com/title/tt31322880/"]]},
+"Jusqu’au prochain souffle":{note:"Rome Independent Film Festival 2025",
+ plot:"In a forgotten corner of Puglia, Gianni wanders alone every day, searching for meaning in the grief that haunts him after the death of his wife Ada. His only daily act is to post letters in an old, rusty mailbox. Letters for her, which no one reads. Or maybe they do. One day, an unexpected response: a blue letter, signed by a stranger.",
+ rows:[["Written and directed by","Andrea Di Salvatore"],["With","Alessandro Haber, Sophia Giacoia, Giovanni Schiavo"],["Photography","Paco Maddalena"],["Production","Cinemetic"],["Details","Italy · 18 min"]],
+ links:[["IMDb","https://www.imdb.com/title/tt38961269/"]]},
+"Il Vajont di Tutti":{plot:"A stage piece written, directed and performed by Andrea Ortis. On one side the Italy of the years after the war, on the other the reconstruction of the trial that followed the Vajont disaster of 9 October 1963.",
+ rows:[["Written and directed by","Andrea Ortis"],["Production","MIC International Company"]]},
+"The Chitin Hunter":{plot:"A stylized 3D animated short film on student life and spirit creatures.",
+ rows:[["Directed by","Pratham Mudbidri"]]}
+};
+const fs=document.getElementById('fs'),fsIn=document.getElementById('fs-in'),fsN=document.getElementById('fs-n'),fsP=document.getElementById('fs-p'),fsX=document.getElementById('fs-nx');
+const FSW=WORKS.flatMap(([y,l])=>l.map(([t,k,by,role,f,r,yy])=>({t,k,by,role,f,r,y:yy||y}))).filter(w=>SHEETS[w.t]);
+const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const fsHide=[...document.querySelectorAll('#track,.top,.secs,.prog')];
+let fsI=-1,fsFrom=null;
+function fsDraw(){const w=FSW[fsI],s=SHEETS[w.t];
+  fsN.textContent='Works · '+String(fsI+1).padStart(2,'0')+' / '+String(FSW.length).padStart(2,'0');
+  const a=FSW[(fsI+FSW.length-1)%FSW.length],b=FSW[(fsI+1)%FSW.length];
+  fsP.innerHTML='<i aria-hidden="true">←</i><span>'+esc(a.t)+'</span>';fsP.setAttribute('aria-label','Previous: '+a.t);
+  fsX.innerHTML='<span>'+esc(b.t)+'</span><i aria-hidden="true">→</i>';fsX.setAttribute('aria-label','Next: '+b.t);
+  fsIn.className='fs-in'+(s.yt?'':' notr');
+  fsIn.innerHTML=`<div class="fs-pic" style="--r:${w.r}"><img src="../posters/${w.f}" alt="${esc(w.t)} poster" decoding="async"></div>
+<div class="fs-hd"><p class="cap">${esc(w.k)} · ${w.y}</p><h2 id="fs-t">${esc(w.t)}</h2><p class="fs-role"><span class="cap">Francesco Coia</span>${esc(w.role)}</p>${s.note?`<p class="fs-note">${esc(s.note)}</p>`:''}</div>
+${s.yt?`<button type="button" class="fs-tr" id="fs-tr" aria-label="${esc(s.yl)}: ${esc(w.t)}"><img src="https://i.ytimg.com/vi/${s.yt}/${s.th||'maxresdefault'}.jpg" alt="" decoding="async"><span class="pl">${PLAY}</span><span class="lab"><b>${esc(s.yl)}</b><em>${s.yd}</em></span></button>`:''}
+<div class="fs-plot"><p>${esc(s.plot)}</p>${s.links?`<div class="fs-links">${s.links.map(([l,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(l)}<i aria-hidden="true">↗</i></a>`).join('')}</div>`:''}</div>
+<dl class="fs-dl">${s.rows.map(([k,v])=>`<div><dt class="cap">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const tr=document.getElementById('fs-tr');if(tr)tr.addEventListener('click',()=>{tk('Open video',{video:w.t});au.pause();lbFr.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${s.yt}?autoplay=1&rel=0&playsinline=1" title="${esc(w.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;lb.classList.add('on')});
+  fsIn.scrollTop=0}
+function openFs(i,from){const was=fsI>=0;fsI=(i+FSW.length)%FSW.length;if(from)fsFrom=from;fsDraw();fs.classList.add('on');fsHide.forEach(e=>e.inert=true);tk('Open work',{work:FSW[fsI].t});try{history.replaceState(null,'','#'+slug(FSW[fsI].t))}catch(e){}if(!was)fs.focus()}
+function closeFs(){if(fsI<0)return;fs.classList.remove('on');fsI=-1;fsIn.innerHTML='';fsHide.forEach(e=>e.inert=false);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(fsFrom&&fsFrom.focus)fsFrom.focus({preventScroll:true});fsFrom=null}
+cards.forEach(c=>{const t=c.querySelector('h3').textContent,i=FSW.findIndex(w=>w.t===t);if(i<0)return;const s=SHEETS[t];
+  c.classList.add('has');c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label',t+(s.yt?', trailer and credits':', credits'));
+  c.querySelector('.pic').insertAdjacentHTML('beforeend',`<span class="more" aria-hidden="true">${s.yt?PLAY+(s.ch||'Trailer'):'<i>+</i>Details'}</span>`);
+  let dx=0;c.addEventListener('pointerdown',e=>{dx=e.clientX});c.addEventListener('click',e=>{if(Math.abs(e.clientX-dx)<6)openFs(i,c)});
+  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openFs(i,c)}})});
+document.getElementById('fs-x').addEventListener('click',closeFs);fsP.addEventListener('click',()=>openFs(fsI-1));fsX.addEventListener('click',()=>openFs(fsI+1));
+document.addEventListener('keydown',e=>{if(fsI<0)return;const v=lb.classList.contains('on');if(e.key==='Escape'){if(v)return;e.stopImmediatePropagation();closeFs();return}
+  if(['ArrowRight','ArrowLeft','PageDown','PageUp','Home','End',' '].includes(e.key)){e.stopImmediatePropagation();if(v)return;if(e.key==='ArrowRight'){e.preventDefault();openFs(fsI+1)}if(e.key==='ArrowLeft'){e.preventDefault();openFs(fsI-1)}}},true);
+{const h=decodeURIComponent(location.hash.slice(1)),i=FSW.findIndex(w=>slug(w.t)===h);if(h&&i>=0)openFs(i)}
 }
 </script>
 </body>
