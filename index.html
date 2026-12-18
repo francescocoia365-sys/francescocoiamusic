@@ -448,6 +448,19 @@ input:focus,textarea:focus{border-color:#4a4744}
 @media (prefers-reduced-motion:reduce){.d-compose .send span::after{animation:none;opacity:0}}
 @media (max-height:520px){.d-compose .art{display:none}}
 @media (max-width:520px){.secs button{font-size:8px;letter-spacing:.07em}}   /* six sections: on a phone the index needs air between the words */
+/* about: the long bio, two columns on wide screens, scrolls on phones */
+.d-about .bio{columns:2;column-gap:clamp(20px,2.4vw,40px)}
+.d-about .bio p{break-inside:avoid;max-width:none;font-size:clamp(12px,1.72dvh,14.5px);line-height:1.55;margin:0 0 .85em}
+.d-about .bio p:last-child{margin-bottom:0}
+@media (max-width:1180px),(max-height:640px){.d-about blockquote{display:none}}
+@media (max-width:760px),(max-width:1024px) and (orientation:portrait){
+.d-about .ph{flex:none;height:24dvh}
+.d-about .txt{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.d-about .bio{columns:auto}
+.d-about .bio p{font-size:clamp(13.5px,1.9dvh,16px);display:block}
+.d-about blockquote{display:none}
+}
+@media (min-width:600px) and (max-width:1024px) and (orientation:portrait){.d-about .ph{height:34dvh}.d-about .bio{columns:2}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="316d95d2-56e9-49cc-b9e7-a5a62e7ffebe" data-domains="francescocoiamusic.com,www.francescocoiamusic.com"></script>
 </head>
@@ -516,10 +529,14 @@ input:focus,textarea:focus{border-color:#4a4744}
     <div class="ph"><img src="img/about.jpg" alt="Francesco at the desk, eyes lowered, warm lamp light" loading="lazy" decoding="async"></div>
     <div class="txt">
       <blockquote><p>“the detail of the pattern is movement”</p></blockquote>
-      <p>Francesco Coia is an Italian composer and sound designer based in Europe. He writes for film, television, theatre, dance and video games, moving between orchestral writing, electronic production and experimental sound.</p>
-      <p>His work spans feature films, Netflix series, television documentaries and large-scale theatre, on Italian and international productions. Projects he has contributed to have been recognised at the Nastri d’Argento and Globi d’Oro and presented at the Venice International Film Festival.</p>
-      <p>He also works with composer Paolo Buonvino, touring year-round with his two live shows, <i>La musica oltre le storie</i> and <i>Racconti di ispirazione</i>, and with composer Aska Matsumiya.</p>
-      <p class="edu">He holds a degree in Jazz from the Conservatory of Pescara and a Master’s in Film Scoring from Saint Louis College of Music in Rome, both with highest honours, and has taken part in courses and research seminars at the Royal Conservatoire Antwerp, the Orpheus Institute in Ghent and Berklee College of Music.</p>
+      <div class="bio">
+      <p>Francesco Coia is a composer, sound designer and orchestrator. He graduated in Jazz from the Conservatory “Luisa D’Annunzio” of Pescara and in Film Scoring from Saint Louis College of Music in Rome, both with highest honours. He also studied at the Royal Conservatoire Antwerp, the Orpheus Institute in Ghent and Berklee College of Music.</p>
+      <p>He wrote the music for <i>Jusqu’au prochain souffle</i>, winner of the Globo d’Oro 2026 for best short film, <i>Rat Poison</i>, awarded best short film at The Hague Film Festival, and <i>Starmaker</i>, the debut feature of Canadian director Joshua David Pivato. For the theatre he arranges and orchestrates the productions of MIC International Company, including <i>Frida Opera Musical</i>, <i>Van Gogh Café Opera Musical</i> and <i>Il Vajont di tutti</i>, and composed the music of <i>Luce e Ombra</i> for the Accademia Nazionale di Danza. For television he scored the documentaries <i>Nino Benvenuti, una leggenda italiana</i> for Rai Storia and <i>Big Balkans</i> for RUFA.</p>
+      <p>He works with Paolo Buonvino as arranger, orchestrator and music assistant on the Netflix series <i>Sicilia Express</i> and the films <i>Le cose non dette</i> and <i>Dio ride</i>, and handles the live electronics on the tours <i>Racconti di ispirazione</i> and <i>La musica oltre le storie</i>.</p>
+      <p>With British composer Christian Henson (<i>Alien: Isolation</i>, <i>Dune: Part Two</i>) he composes for The Crow Hill Company the music of the weekly series <i>Can You Hear Me Now?</i> and of the company’s promotional content.</p>
+      <p>With Japanese composer Aska Matsumiya he collaborates on the music of the film <i>Bare</i> and of international documentaries, including those dedicated to Robyn and Chloe Kim. He also works alongside her on the development of WAVY, her project centred on the use of sound in sound healing.</p>
+      <p>He also works on sound design and the development of virtual instruments for Xperimenta Audio and Pianobook.</p>
+      </div>
     </div>
   </section>
 
